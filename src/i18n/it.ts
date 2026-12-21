@@ -1858,6 +1858,7 @@ const it: Record<MessageKey, string> = {
   "settings.group.general": "Generali",
   "settings.group.data": "Dati",
   "settings.group.help": "Aiuto e info",
+  "stats.goalHit": "Obiettivo calorico raggiunto",
 }
 
 export default it

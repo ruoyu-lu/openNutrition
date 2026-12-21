@@ -1865,6 +1865,7 @@ const zh: Record<MessageKey, string> = {
   "settings.group.general": "通用",
   "settings.group.data": "数据",
   "settings.group.help": "帮助与关于",
+  "stats.goalHit": "热量目标达成",
 }
 
 export default zh

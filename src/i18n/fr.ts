@@ -1858,6 +1858,7 @@ const fr: Record<MessageKey, string> = {
   "settings.group.general": "Général",
   "settings.group.data": "Données",
   "settings.group.help": "Aide et à propos",
+  "stats.goalHit": "Objectif calorique atteint",
 }
 
 export default fr

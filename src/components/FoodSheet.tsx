@@ -133,18 +133,20 @@ export interface FoodSheetProps {
   onPick?: (p: { amount: number; unit: string }) => void
   /** with onPick: take the food out of that list */
   onRemove?: () => void
+  /** the portion to start from (a food already picked in the record sheet) */
+  portion?: { amount: number; unit: string }
 }
 
 export function FoodSheet(props: FoodSheetProps) {
   const { open, onClose, food, entry, date, meal } = props
   return (
     <Sheet open={open} onClose={onClose}>
-      {food && <FoodForm key={`${entry?.id ?? ''}|${food.foodId ?? food.recipeId ?? food.name}|${date}|${meal}`} {...props} food={food} />}
+      {food && <FoodForm key={`${entry?.id ?? ''}|${food.foodId ?? food.recipeId ?? food.name}|${date}|${meal}|${props.portion?.amount ?? ''}${props.portion?.unit ?? ''}`} {...props} food={food} />}
     </Sheet>
   )
 }
 
-function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', favourite, onLogged, footer, onPick, onRemove }: FoodSheetProps & { food: SheetFood }) {
+function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', favourite, onLogged, footer, onPick, onRemove, portion }: FoodSheetProps & { food: SheetFood }) {
   const { t, fmt, user } = useApp()
   const imperial = user.unitSystem === 'imperial'
   // the allergens this person avoids, as the label declares them
@@ -160,7 +162,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
   }, [food.basis, myHere])
   // a last portion in one of "my" servings is fine even before that list has loaded
   const lastOk = food.last && (food.last.unit.startsWith('serving:u-') || unitOptions(basis, t, imperial).some((o) => o.value === food.last!.unit))
-  const initial = entry ? { amount: entry.amount, unit: entry.unit } : lastOk ? food.last! : defaultAmount(food.basis, imperial)
+  const initial = portion ?? (entry ? { amount: entry.amount, unit: entry.unit } : null) ?? (lastOk ? food.last! : defaultAmount(food.basis, imperial))
   const [amount, setAmount] = useState<number | null>(initial.amount)
   const [unit, setUnit] = useState(initial.unit)
   const [mealSlot, setMealSlot] = useState(entry?.mealSlot ?? meal)

@@ -1837,6 +1837,7 @@ const zhHant: Record<MessageKey, string> = {
   "settings.group.general": "一般",
   "settings.group.data": "資料",
   "settings.group.help": "說明與關於",
+  "stats.goalHit": "熱量目標達成",
 }
 
 export default zhHant

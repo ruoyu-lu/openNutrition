@@ -1855,6 +1855,7 @@ const vi: Record<MessageKey, string> = {
   "settings.group.general": "Chung",
   "settings.group.data": "Dữ liệu",
   "settings.group.help": "Trợ giúp & giới thiệu",
+  "stats.goalHit": "Đạt mục tiêu calo",
 }
 
 export default vi

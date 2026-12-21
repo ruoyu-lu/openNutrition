@@ -15,6 +15,7 @@ import { Segmented, Sheet, Skeleton, toast, errorText } from './ui'
 import { portionFor, stepFor, unitOptions } from './units'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { closeRecord, useRecordRequest, type RecordRequest } from '@/lib/client/record'
+import { bumpAmount, recordDiff } from '@/lib/client/recordDiff'
 import { addDays, localISO, relDay } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Day, Entry, Food } from '@/lib/client/types'
@@ -60,24 +61,20 @@ function Record({ req }: { req: RecordRequest }) {
 
   const dirty = items !== null || (!req.edit ? false : meal !== req.meal)
   const close = () => {
-    if (dirty && list && list.length && !window.confirm(t('record.discard'))) return
+    if (dirty && !window.confirm(t('record.discard'))) return
     setOpen(false)
     closeRecord()
   }
 
   async function save() {
     if (!list || !original) return
-    const kept = new Set(list.filter((i) => i.entry).map((i) => i.entry!.id))
-    const removed = original.filter((e) => !kept.has(e.id))
-    if (req.edit && !list.length && removed.length && !window.confirm(t('record.clearConfirm'))) return
+    const diff = recordDiff(original, list, meal)
+    if (req.edit && !list.length && diff.remove.length && !window.confirm(t('record.clearConfirm'))) return
     setBusy(true)
     try {
-      for (const e of removed) await api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })
-      for (const i of list) {
-        if (i.entry) {
-          if (i.amount !== i.entry.amount || i.unit !== i.entry.unit || meal !== i.entry.mealSlot) await api(`/api/v1/diary/entries/${i.entry.id}`, { method: 'PATCH', body: { amount: i.amount, unit: i.unit, mealSlot: meal } })
-          continue
-        }
+      for (const id of diff.remove) await api(`/api/v1/diary/entries/${id}`, { method: 'DELETE' })
+      for (const p of diff.patch) await api(`/api/v1/diary/entries/${p.id}`, { method: 'PATCH', body: { amount: p.amount, unit: p.unit, mealSlot: p.mealSlot } })
+      for (const i of diff.create as Item[]) {
         const f = i.food
         await api('/api/v1/diary/entries', {
           hint: { name: f.name, nutrients: (() => { try { return nutrientsFor(f.basis, i).nutrients } catch { return undefined } })() },
@@ -160,18 +157,11 @@ function Body({ list, set, date, meal, mealName, edit, close }: { list: Item[]; 
     const p = portionFor(food.basis, f.last, imperial)
     set((l) => [...l, { key: `n-${f.id}-${Date.now()}`, food, amount: p.amount, unit: p.unit, sourceKind: f.last ? 'recent' : sourceKind }])
   }
-  const bump = (key: string, dir: number) =>
-    set((l) =>
-      l.map((i) => {
-        if (i.key !== key) return i
-        const s = i.unit.startsWith('serving') ? 0.5 : Math.max(stepFor(i.unit), 10)
-        return { ...i, amount: Math.max(s, Math.round((i.amount + dir * s) * 100) / 100) }
-      }),
-    )
+  const bump = (key: string, dir: 1 | -1) => set((l) => l.map((i) => (i.key === key ? { ...i, amount: bumpAmount(i.amount, i.unit, dir, stepFor(i.unit)) } : i)))
   const remove = (key: string) => set((l) => l.filter((i) => i.key !== key))
   const unitLabel = (i: Item) => {
     const o = unitOptions(i.food.basis, t, imperial).find((x) => x.value === i.unit)
-    return o?.label ?? i.unit
+    return o?.label ?? (i.unit === 'serving' ? t('common.serving') : i.unit)
   }
   async function copyYesterday() {
     try {
@@ -280,7 +270,8 @@ function Body({ list, set, date, meal, mealName, edit, close }: { list: Item[]; 
         food={detail?.food ?? null}
         date={date}
         meal={meal}
-        entry={detail?.entry ? { ...detail.entry, amount: detail.amount, unit: detail.unit } : undefined}
+        entry={detail?.entry}
+        portion={detail ? { amount: detail.amount, unit: detail.unit } : undefined}
         onPick={(p) => detail && set((l) => l.map((i) => (i.key === detail.key ? { ...i, ...p } : i)))}
         onRemove={() => detail && remove(detail.key)}
       />

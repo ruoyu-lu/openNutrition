@@ -127,18 +127,18 @@ function DayCard({ date, today }: { date: string; today: string }) {
   const conf = userRings(user)
   const totals = day.data?.totals.combined.totals ?? {}
   const tg = targets.data?.current ?? {}
-  const values: RingValues = {
-    values: { energy: totals.energy, protein: totals.protein, carbohydrate: totals.carbohydrate, fat: totals.fat, fibre: totals.fibre, water: day.data?.drinks.ml },
-    targets: { energy: tg.energy, protein: tg.protein, carbohydrate: tg.carbohydrate, fat: tg.fat, fibre: tg.fibre, water: tg.water },
-  }
   const doses = (stack.data?.items ?? []).flatMap((i) => i.today.doses)
+  const values: RingValues = {
+    values: { energy: totals.energy, protein: totals.protein, carbohydrate: totals.carbohydrate, fat: totals.fat, fibre: totals.fibre, water: day.data?.drinks.ml, supplements: doses.length ? doses.filter((d) => d.taken).length : undefined },
+    targets: { energy: tg.energy, protein: tg.protein, carbohydrate: tg.carbohydrate, fat: tg.fat, fibre: tg.fibre, water: tg.water, supplements: doses.length || undefined },
+  }
   const logged = !!day.data && (day.data.meals.some((m) => m.entries.length) || day.data.drinks.entries.length > 0)
   const future = date > today
   const title = `${fmt.date(date, { month: 'long', day: 'numeric', weekday: 'long' })}${date === today || Math.abs(Date.parse(date) - Date.parse(today)) <= 86_400_000 ? ` · ${relDay(date, t, fmt.date)}` : ''}`
   const microItems = micro.data?.days ? micro.data.items.filter((i) => i.status !== 'unknown') : []
   const big = conf.slice(0, 3)
   const amount = (metric: string, v: number | undefined, goal: number | undefined) => {
-    const unit = metric === 'energy' ? fmt.energyUnit : metric === 'water' ? '' : fmt.gramUnit
+    const unit = metric === 'energy' ? fmt.energyUnit : metric === 'water' || metric === 'supplements' ? '' : fmt.gramUnit
     const n = metric === 'energy' ? fmt.energyNum(v ?? 0) : metric === 'water' ? fmt.litres(v ?? 0) : fmt.num(Math.round(v ?? 0), 0)
     return { n, goal: goal ? `/ ${metric === 'energy' ? fmt.energyNum(goal) : metric === 'water' ? fmt.litres(goal) : fmt.num(Math.round(goal), 0)} ${unit}`.trimEnd() : '' }
   }
@@ -170,7 +170,7 @@ function DayCard({ date, today }: { date: string; today: string }) {
             <div className="home-sum-foot">
               <div>{t('nutrient.fat')}<b>{fmt.num(Math.round((totals.fat ?? 0) * 10) / 10)}{tg.fat ? ` / ${fmt.num(Math.round(tg.fat), 0)}` : ''} {fmt.gramUnit}</b></div>
               <div>{t('home.supps')}<b>{doses.length ? `${doses.filter((d) => d.taken).length} / ${doses.length}` : '-'}</b></div>
-              <div>{t('home.micro')}<b>{microItems.length ? t('home.microOk', { n: microItems.filter((i) => i.status === 'good' || i.status === 'high').length, total: microItems.length }) : '-'}</b></div>
+              <div>{t('home.micro')}<b>{microItems.length ? t('home.microOk', { n: microItems.filter((i) => i.status === 'good').length, total: microItems.length }) : '-'}</b></div>
             </div>
           </>
         )}

@@ -1857,6 +1857,7 @@ const en = {
   "settings.group.general": "General",
   "settings.group.data": "Data",
   "settings.group.help": "Help & about",
+  "stats.goalHit": "Energy goal met",
 } as const
 
 export type MessageKey = keyof typeof en

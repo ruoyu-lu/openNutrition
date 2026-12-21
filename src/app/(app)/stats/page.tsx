@@ -308,12 +308,15 @@ export default function StatsPage() {
         const lastW = weights[weights.length - 1]
         const waterDays = logged.filter((d) => d.water > 0)
         const protDays = logged.filter((d) => d.food.protein !== undefined)
+        // days with an energy goal in the period, and those that landed within 10 % of it
+        const goalDays = (year.data?.days ?? []).filter((d) => d.date >= from && d.date < to && d.logged && d.targets.energy && d.values.energy !== undefined)
+        const hit = (d: (typeof goalDays)[number]) => Math.abs(d.values.energy! / d.targets.energy! - 1) <= 0.1
         const pin: Partial<Record<StatsCard, { icon: string; color: string; value: React.ReactNode; spark: number[] }>> = {
           weight: { icon: 'scale', color: 'var(--purple)', value: lastW ? <>{fmt.num(fmt.weightValue(lastW.weightKg), 1)}<small> {fmt.weightUnit}</small></> : '–', spark: weights.map((w) => w.weightKg) },
           calories: { icon: 'flame', color: colorOf('energy'), value: avgEnergy !== null ? <>{fmt.energyNum(avgEnergy)}<small> {fmt.energyUnit}</small></> : '–', spark: energyDays.map((d) => d.food.energy!) },
           macros: { icon: 'wheat', color: colorOf('protein'), value: protDays.length ? <>{fmt.num(protDays.reduce((x, d) => x + d.food.protein!, 0) / protDays.length, 0)}<small> {fmt.gramUnit} {t('nutrient.protein')}</small></> : '–', spark: protDays.map((d) => d.food.protein!) },
           drinks: { icon: 'glass', color: 'var(--rc-sky)', value: waterDays.length ? <>{fmt.num(waterDays.reduce((x, d) => x + d.water, 0) / waterDays.length / 1000, 1)}<small> l</small></> : '–', spark: waterDays.map((d) => d.water) },
-          heatmap: { icon: 'target', color: 'var(--green)', value: data ? <>{data.consistency.loggedDays}<small> / {data.consistency.days} {t('insights.tile.days')}</small></> : '–', spark: [] },
+          heatmap: { icon: 'target', color: 'var(--green)', value: goalDays.length ? <>{goalDays.filter(hit).length}<small> / {goalDays.length} {t('insights.tile.days')}</small></> : '–', spark: [] },
         }
         const pinned = shown.filter((id) => pin[id])
         const rest = STATS_CARDS.filter((id) => !pin[id] && id !== 'links' && id !== 'patterns')
@@ -330,7 +333,7 @@ export default function StatsPage() {
                 <div className="stat-pins">
                   {pinned.map((id) => (
                     <Link key={id} href={`/stats?m=${id}`} className="stat-pin press">
-                      <span className="stat-pin-h" style={{ color: pin[id]!.color }}><Icon name={pin[id]!.icon} />{t(STATS_NAME[id])}<Icon name="chevronRight" /></span>
+                      <span className="stat-pin-h" style={{ color: pin[id]!.color }}><Icon name={pin[id]!.icon} />{id === 'heatmap' ? t('stats.goalHit') : t(STATS_NAME[id])}<Icon name="chevronRight" /></span>
                       <span className="stat-pin-v num">{pin[id]!.value}</span>
                       <Spark values={pin[id]!.spark} color={pin[id]!.color} />
                     </Link>

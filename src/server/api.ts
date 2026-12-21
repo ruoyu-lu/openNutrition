@@ -7,7 +7,8 @@ export interface Ctx {
   user: User
 }
 
-export async function withUser(req: Request, scope?: string): Promise<Ctx> {
+/** `scope`: the token scope (or any of several) that opens this route to a personal access token; none, sign-in only. */
+export async function withUser(req: Request, scope?: string | readonly string[]): Promise<Ctx> {
   const db = await getDb()
   const auth = await requireUser(db, req, scope)
   return { db, auth, user: auth.user }

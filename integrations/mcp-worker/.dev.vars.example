@@ -1,0 +1,5 @@
+# copy to .dev.vars for `npm run dev` (never commit .dev.vars)
+OPENNUTRITION_URL=http://localhost:3000
+OPENNUTRITION_TOKEN=on_put_your_assistant_token_here
+MCP_ACCESS_KEY=put_a_long_random_key_here_at_least_24_chars
+TIMEZONE=Asia/Shanghai

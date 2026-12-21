@@ -1838,6 +1838,8 @@ const zhHant: Record<MessageKey, string> = {
   "settings.group.data": "資料",
   "settings.group.help": "說明與關於",
   "stats.goalHit": "熱量目標達成",
+  "settings.scopeAssistant": "AI 助理（可記錄）",
+  "settings.scopeAssistantSub": "給 MCP 服務用：查食物、記錄和修改餐點、補劑打卡、記體重。不能改設定和帳戶。",
 }
 
 export default zhHant

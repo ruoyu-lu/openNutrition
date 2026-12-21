@@ -1858,6 +1858,8 @@ const en = {
   "settings.group.data": "Data",
   "settings.group.help": "Help & about",
   "stats.goalHit": "Energy goal met",
+  "settings.scopeAssistant": "AI assistant (can log)",
+  "settings.scopeAssistantSub": "For the MCP server: search foods, log and change meals, tick supplements, log weight. No settings or account.",
 } as const
 
 export type MessageKey = keyof typeof en

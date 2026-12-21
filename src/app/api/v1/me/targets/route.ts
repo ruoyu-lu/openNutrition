@@ -4,7 +4,7 @@ import { withUser } from '@/server/api'
 import { body, json, route } from '@/server/http'
 
 export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
+  const { db, user } = await withUser(req, 'assistant')
   const history = await targetHistory(db, user.id)
   const today = new URL(req.url).searchParams.get('date') ?? new Date().toISOString().slice(0, 10)
   const day = (await dayTargetsResolver(db, user))(targetsOn(history, today), today)

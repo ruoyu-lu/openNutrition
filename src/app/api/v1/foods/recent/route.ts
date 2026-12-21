@@ -3,6 +3,6 @@ import { withUser } from '@/server/api'
 import { json, route } from '@/server/http'
 
 export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
+  const { db, user } = await withUser(req, 'assistant')
   return json({ items: await recentFoods(db, user.id) })
 })

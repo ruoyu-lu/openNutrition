@@ -1856,6 +1856,8 @@ const vi: Record<MessageKey, string> = {
   "settings.group.data": "Dữ liệu",
   "settings.group.help": "Trợ giúp & giới thiệu",
   "stats.goalHit": "Đạt mục tiêu calo",
+  "settings.scopeAssistant": "Trợ lý AI (được ghi)",
+  "settings.scopeAssistantSub": "Cho máy chủ MCP: tìm món, ghi và sửa bữa ăn, đánh dấu thực phẩm bổ sung, ghi cân nặng. Không đổi cài đặt hay tài khoản.",
 }
 
 export default vi

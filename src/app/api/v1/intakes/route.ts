@@ -13,7 +13,7 @@ export const GET = route(async (req) => {
 })
 
 export const POST = route(async (req) => {
-  const { db, user } = await withUser(req)
+  const { db, user } = await withUser(req, 'assistant')
   return once(req, db, user.id, async () => {
     const row = await logIntake(db, user, await body(req, intakeSchema))
     const { userId: _u, ...intake } = row

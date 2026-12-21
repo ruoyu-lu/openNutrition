@@ -1859,6 +1859,8 @@ const es: Record<MessageKey, string> = {
   "settings.group.data": "Datos",
   "settings.group.help": "Ayuda e información",
   "stats.goalHit": "Objetivo calórico cumplido",
+  "settings.scopeAssistant": "Asistente de IA (puede registrar)",
+  "settings.scopeAssistantSub": "Para el servidor MCP: buscar alimentos, registrar y cambiar comidas, marcar suplementos, anotar el peso. Sin ajustes ni cuenta.",
 }
 
 export default es

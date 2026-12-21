@@ -4,7 +4,7 @@ import { withUser } from '@/server/api'
 import { body, json, route } from '@/server/http'
 
 export const POST = route(async (req) => {
-  const { db, user } = await withUser(req)
+  const { db, user } = await withUser(req, 'assistant')
   return once(req, db, user.id, async () => {
     const entry = await addEntry(db, user, await body(req, addEntrySchema))
     return json({ entry: entryDto(entry) }, { status: 201 })

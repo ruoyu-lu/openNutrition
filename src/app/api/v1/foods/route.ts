@@ -3,7 +3,7 @@ import { withUser } from '@/server/api'
 import { body, json, query, route } from '@/server/http'
 
 export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
+  const { db, user } = await withUser(req, 'assistant')
   const input = query(req, searchSchema)
   const r = await searchFoods(db, user.id, input, user.locale)
   if (input.q && input.page === 1 && new URL(req.url).searchParams.get('remember') === '1') await rememberSearch(db, user.id, input.q)

@@ -23,6 +23,7 @@ The guide for people using the app is also on [opennutrition.ch/docs](https://op
 | [Food data](data-sources.md) | You want more foods, or need to know the licence of each dataset |
 | [Meal photos with Ollama](ai-ollama.md) | You want photo analysis on your own machine |
 | [Meal photos with Claude Code](CLAUDE_CODE.md) | You want photo analysis through Claude Code with your own Claude plan |
+| [Log by chatting with Claude (MCP)](../integrations/mcp-worker/README.md) | You want Claude to log meals and answer nutrition questions from your diary, through a Cloudflare Worker |
 
 ## Working on it
 

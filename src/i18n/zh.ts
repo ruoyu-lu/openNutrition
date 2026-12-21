@@ -1866,6 +1866,8 @@ const zh: Record<MessageKey, string> = {
   "settings.group.data": "数据",
   "settings.group.help": "帮助与关于",
   "stats.goalHit": "热量目标达成",
+  "settings.scopeAssistant": "AI 助手（可记录）",
+  "settings.scopeAssistantSub": "给 MCP 服务用：查食物、记录和修改餐食、补剂打卡、记体重。不能改设置和账户。",
 }
 
 export default zh

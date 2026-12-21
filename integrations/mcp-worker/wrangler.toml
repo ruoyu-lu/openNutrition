@@ -1,0 +1,16 @@
+# openNutrition MCP server on Cloudflare Workers. Secrets are NOT in this file:
+#   npx wrangler secret put OPENNUTRITION_TOKEN
+#   npx wrangler secret put MCP_ACCESS_KEY
+name = "opennutrition-mcp"
+main = "src/index.ts"
+compatibility_date = "2025-09-01"
+workers_dev = true
+
+[vars]
+# where your openNutrition server is reachable from the internet (https)
+OPENNUTRITION_URL = "https://nutrition.example.com"
+# your time zone, for "today"
+TIMEZONE = "Asia/Shanghai"
+
+[observability]
+enabled = true

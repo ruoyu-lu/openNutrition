@@ -6,7 +6,7 @@ import { withUser } from '@/server/api'
 import { json, route } from '@/server/http'
 
 export const GET = route(async (req) => {
-  const { db, user } = await withUser(req)
+  const { db, user } = await withUser(req, 'assistant')
   const { from, to } = parseRange(new URL(req.url).searchParams)
   // linked openGym weigh-ins (and its weight goal) are refreshed when the charts are opened,
   // at most every few hours; the goal is read back afterwards so the chart shows the synced one

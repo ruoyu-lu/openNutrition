@@ -3,7 +3,7 @@ import { withUser, type Params } from '@/server/api'
 import { body, json, route } from '@/server/http'
 
 export const GET = route<Params<{ id: string }>>(async (req, { params }) => {
-  const { db, user } = await withUser(req)
+  const { db, user } = await withUser(req, 'assistant')
   const { id } = await params
   return json({ food: foodDto(await getFood(db, user.id, id)) })
 })

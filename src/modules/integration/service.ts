@@ -18,15 +18,16 @@ import { DEVICE_SCOPE, isDeviceCode } from '../account/deviceCode'
 export const SCOPES = {
   'summary:read': 'Daily nutrition totals, protein meals per day, body weight and your fasting timer (start and goal only; no individual foods, no photos)',
   'coach:read': 'A coach\'s read-only view: daily totals, the foods eaten, day notes, body weight, measurements, check-ins and openGym sessions with lift trends (no photos, nothing can be changed)',
+  assistant: 'For your own AI assistant (the MCP server in integrations/mcp-worker): search foods, log, change and delete diary entries, read days, totals and targets, tick supplements, read and log body weight. It cannot change settings, targets, your account or tokens',
 } as const
 export type Scope = keyof typeof SCOPES
 
 /**
  * The scopes a person may put on a token they create themselves in Settings (POST /me/tokens).
  * An explicit list, not "every key of SCOPES": a scope added later for some other flow is not
- * self-grantable until it is listed here. Both are read-only; nothing here can change data.
+ * self-grantable until it is listed here. The first two are read-only; `assistant` can log food, supplements and weight, nothing else.
  */
-export const SELF_GRANTABLE_SCOPES = ['summary:read', 'coach:read'] as const satisfies readonly Scope[]
+export const SELF_GRANTABLE_SCOPES = ['summary:read', 'coach:read', 'assistant'] as const satisfies readonly Scope[]
 
 export const tokenSchema = z.object({
   name: z.string().trim().min(1).max(60),

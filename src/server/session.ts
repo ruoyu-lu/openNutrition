@@ -119,10 +119,11 @@ async function sessionUser(db: Db, token: string): Promise<AuthContext | null> {
 }
 
 /** Session-only access to the full app. API tokens are limited to the scopes they were granted. */
-export async function requireUser(db: Db, req: Request, scope?: string): Promise<AuthContext> {
+export async function requireUser(db: Db, req: Request, scope?: string | readonly string[]): Promise<AuthContext> {
   const ctx = await authenticate(db, req)
   if (!ctx) throw new HttpError(401, 'unauthenticated', 'Sign in required')
-  if (ctx.via === 'token' && (!scope || !ctx.scopes?.includes(scope))) throw new HttpError(403, 'insufficient_scope', 'This token cannot access this resource')
+  const allowed = scope === undefined ? [] : typeof scope === 'string' ? [scope] : scope
+  if (ctx.via === 'token' && !allowed.some((s) => ctx.scopes?.includes(s))) throw new HttpError(403, 'insufficient_scope', 'This token cannot access this resource')
   return ctx
 }
 

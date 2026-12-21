@@ -1859,6 +1859,8 @@ const de: Record<MessageKey, string> = {
   "settings.group.data": "Daten",
   "settings.group.help": "Hilfe & Info",
   "stats.goalHit": "Kalorienziel erreicht",
+  "settings.scopeAssistant": "KI-Assistent (darf eintragen)",
+  "settings.scopeAssistantSub": "Für den MCP-Server: Lebensmittel suchen, Mahlzeiten eintragen und ändern, Supplemente abhaken, Gewicht eintragen. Keine Einstellungen, kein Konto.",
 }
 
 export default de

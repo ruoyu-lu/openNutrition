@@ -53,8 +53,10 @@ function fakeWindow(start = '/') {
 describe('page motion', () => {
   it('pushes into a deeper page, pops back out, fades between tabs and on load', () => {
     expect(pageMotion('/settings', '/settings/targets', 'push')).toBe('push')
-    expect(pageMotion('/stats', '/nutrients', 'push')).toBe('push')
-    expect(pageMotion('/nutrients', '/stats', 'pop')).toBe('pop')
+    expect(pageMotion('/stats', '/checkin', 'push')).toBe('push')
+    expect(pageMotion('/checkin', '/stats', 'pop')).toBe('pop')
+    expect(pageMotion('/', '/day', 'push')).toBe('push')
+    expect(pageMotion('/nutrients', '/stats', 'replace')).toBe('fade')
     expect(pageMotion('/', '/stats', 'replace')).toBe('fade')
     expect(pageMotion('/stats', '/foods', 'push')).toBe('fade')
     expect(pageMotion('/stats', '/foods', 'pop')).toBe('fade')
@@ -64,7 +66,8 @@ describe('page motion', () => {
   it('lights the tab a screen is opened from', () => {
     expect(tabOf('/')).toBe('/')
     expect(tabOf('/settings/targets')).toBe('/')
-    expect(tabOf('/nutrients/iron')).toBe('/stats')
+    expect(tabOf('/nutrients/iron')).toBe('/nutrients')
+    expect(tabOf('/day')).toBe('/')
     expect(tabOf('/supplements/new')).toBe('/supplements')
     expect(tabOf('/recipes/12')).toBe('/foods')
     expect(tabOf('/somewhere')).toBeNull()

@@ -70,7 +70,7 @@ export interface UserSettings {
   proteinNudge?: { enabled: boolean; time: string }
   /** the last "What's new" card dismissed */
   seenNews?: string
-  /** accent colour, one of lib/accent.ts ACCENT_IDS; absent = lime */
+  /** accent colour, one of lib/accent.ts ACCENT_IDS; absent = blue */
   accent?: string
   /** Today's cards (lib/todayLayout.ts): the order and what is switched off; absent or null = the default */
   today?: { order: string[]; hidden: string[] } | null

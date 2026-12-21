@@ -1,6 +1,6 @@
 // The accent colour (Settings, Look): the one colour spent on progress, active states and the
-// primary action. Same idea and list as openGym's lib/accent.js, with lime (the family's logo
-// green) as the default. Each accent has four shades per theme:
+// primary action. Same idea and list as openGym's lib/accent.js. The default is the iOS-style
+// blue of the 2026 redesign (lime, the family's logo green, stays one tap away in Look). Each accent has four shades per theme:
 //   acc   fills and shapes (buttons, the switch, bars)
 //   acc2  the same fill while pressed
 //   on    text and icons on top of a fill
@@ -9,9 +9,9 @@
 // tinted button), reach 4.5:1 (WCAG AA for normal text). That is why a few inks are a shade lighter
 // (dark) or deeper (light) than their fill;
 // tests/unit/accent.test.ts measures it and checks that globals.css carries the same values.
-export const ACCENT_IDS = ['lime', 'green', 'sky', 'orange', 'violet', 'pink', 'red', 'teal', 'gold'] as const
+export const ACCENT_IDS = ['blue', 'lime', 'green', 'sky', 'orange', 'violet', 'pink', 'red', 'teal', 'gold'] as const
 export type AccentId = (typeof ACCENT_IDS)[number]
-export const DEFAULT_ACCENT: AccentId = 'lime'
+export const DEFAULT_ACCENT: AccentId = 'blue'
 /** where the choice is kept on the device, so the page has it before the account loads */
 export const ACCENT_STORAGE_KEY = 'on-accent'
 
@@ -23,6 +23,7 @@ export interface AccentShade {
 }
 
 export const ACCENTS: Record<AccentId, { dark: AccentShade; light: AccentShade }> = {
+  blue: { dark: { acc: '#0a72e8', acc2: '#0057b8', on: '#ffffff', ink: '#4da3ff' }, light: { acc: '#0064d2', acc2: '#004fa6', on: '#ffffff', ink: '#0058b8' } },
   lime: { dark: { acc: '#a3e635', acc2: '#84cc16', on: '#0c0e12', ink: '#a3e635' }, light: { acc: '#65a30d', acc2: '#4d7c0f', on: '#0c0e12', ink: '#44700d' } },
   green: { dark: { acc: '#30d158', acc2: '#248a3d', on: '#000000', ink: '#30d158' }, light: { acc: '#34c759', acc2: '#248a3d', on: '#000000', ink: '#187533' } },
   sky: { dark: { acc: '#0a84ff', acc2: '#0060df', on: '#000000', ink: '#2c95ff' }, light: { acc: '#0062cc', acc2: '#004a99', on: '#ffffff', ink: '#005cc0' } },

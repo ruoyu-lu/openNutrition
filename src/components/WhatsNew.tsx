@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useApp } from './AppProvider'
 import Icon from './Icon'
 import { api } from '@/lib/client/api'
-import { localISO, addDays } from '@/lib/client/format'
+import { localISO, addDays, dayHref } from '@/lib/client/format'
 import type { User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 
@@ -37,7 +37,7 @@ export function WhatsNew() {
       </div>
       <div className="sect-b">
         {ITEMS.map((i) => (
-          <Link key={i.key} href={i.href === 'tomorrow' ? `/?date=${addDays(localISO(), 1)}` : i.href} className="lrow tap">
+          <Link key={i.key} href={i.href === 'tomorrow' ? dayHref(addDays(localISO(), 1)) : i.href} className="lrow tap">
             <span className="lrow-i" style={i.tint ? ({ '--tint': i.tint } as React.CSSProperties) : undefined}><Icon name={i.icon} /></span>
             <span className="lrow-m"><span className="lrow-t">{t(i.key)}</span><span className="lrow-s">{t(`${i.key}Sub` as MessageKey)}</span></span>
             <span className="lrow-c"><Icon name="chevronRight" /></span>

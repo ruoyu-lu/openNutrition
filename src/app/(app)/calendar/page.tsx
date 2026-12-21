@@ -11,7 +11,7 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Segmented } from '@/components/ui'
 import { useApi } from '@/lib/client/api'
-import { addDays, localISO } from '@/lib/client/format'
+import { addDays, dayHref, localISO } from '@/lib/client/format'
 import { useSwipeNav } from '@/lib/client/useSwipeNav'
 import type { MessageKey } from '@/i18n'
 import { intlLocale } from '@/i18n/locales'
@@ -115,7 +115,7 @@ export default function CalendarPage() {
                       aria-label={dayLabel(d, byDate.get(d))}
                       className={'cal-day' + (out ? ' out' : '') + (d === today ? ' today' : '') + (d === selected ? ' sel' : '') + (d > today ? ' future' : '')}
                       // first tap selects and shows the day's rings, a second tap opens it
-                      onClick={() => (d === selected ? router.push(d === today ? '/' : `/?date=${d}`) : go('month', anchor, d))}
+                      onClick={() => (d === selected ? router.push(dayHref(d)) : go('month', anchor, d))}
                     >
                       <span className="cal-n">{Number(d.slice(8))}</span>
                       {trained.has(d) && <span className="cal-train" aria-label={trained.get(d)!.name}><Icon name="dumbbell" /></span>}
@@ -133,7 +133,7 @@ export default function CalendarPage() {
             {Array.from({ length: 7 }, (_, i) => addDays(from, i)).map((d) => {
               const day = byDate.get(d)
               return (
-                <Link key={d} href={`/?date=${d}`} className={'lrow tap cal-row' + (d === today ? ' today' : '') + (d > today ? ' future' : '')} aria-label={dayLabel(d, day)}>
+                <Link key={d} href={dayHref(d)} className={'lrow tap cal-row' + (d === today ? ' today' : '') + (d > today ? ' future' : '')} aria-label={dayLabel(d, day)}>
                   <span className="cal-row-d">
                     <span className="cal-row-w">{fmt.date(d, { weekday: 'short' })}</span>
                     <span className="cal-row-n">{Number(d.slice(8))}</span>
@@ -181,7 +181,7 @@ export default function CalendarPage() {
               <RingValues day={sel} />
             </div>
           </div>
-          <Link href={`/?date=${selected}`} className="btn tinted sm !w-full mt-3">
+          <Link href={dayHref(selected)} className="btn tinted sm !w-full mt-3">
             {t('cal.openDay')} <Icon name="chevronRight" />
           </Link>
         </section>

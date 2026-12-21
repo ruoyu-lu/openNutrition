@@ -22,11 +22,11 @@ function over(top: string, under: string, alpha: number) {
 const grounds = (block: string) => ['--bg', '--surface', '--bg-el'].map((n) => token(block, n))
 
 describe('accent validation', () => {
-  it('keeps a known accent and falls back to lime for anything else', () => {
-    expect(DEFAULT_ACCENT).toBe('lime')
-    expect(ACCENT_IDS[0]).toBe('lime')
+  it('keeps a known accent and falls back to blue for anything else', () => {
+    expect(DEFAULT_ACCENT).toBe('blue')
+    expect(ACCENT_IDS[0]).toBe('blue')
     for (const id of ACCENT_IDS) expect(accentId(id)).toBe(id)
-    for (const junk of [undefined, null, '', 'LIME', 'brand', 'url(x)', '#a3e635', 7, {}, ['sky'], 'sky; --acc: red']) expect(accentId(junk), String(junk)).toBe('lime')
+    for (const junk of [undefined, null, '', 'LIME', 'brand', 'url(x)', '#a3e635', 7, {}, ['sky'], 'sky; --acc: red']) expect(accentId(junk), String(junk)).toBe('blue')
   })
 
   it('puts the accent on the page root, the default as no attribute at all, and remembers it', () => {
@@ -40,9 +40,9 @@ describe('accent validation', () => {
       expect(applyAccent('sky', doc)).toBe('sky')
       expect(attrs.get('data-accent')).toBe('sky')
       expect(store.get(ACCENT_STORAGE_KEY)).toBe('sky')
-      expect(applyAccent('nonsense', doc)).toBe('lime')
+      expect(applyAccent('nonsense', doc)).toBe('blue')
       expect(attrs.has('data-accent')).toBe(false)
-      expect(store.get(ACCENT_STORAGE_KEY)).toBe('lime')
+      expect(store.get(ACCENT_STORAGE_KEY)).toBe('blue')
     } finally {
       g.localStorage = before
     }
@@ -76,7 +76,7 @@ describe('accent contrast (WCAG AA)', () => {
 
 describe('globals.css carries the accents', () => {
   it('has the default accent in the dark block and in both light blocks', () => {
-    for (const [block, s] of [[dark, ACCENTS.lime.dark], [light, ACCENTS.lime.light], [lightAuto, ACCENTS.lime.light]] as const) {
+    for (const [block, s] of [[dark, ACCENTS.blue.dark], [light, ACCENTS.blue.light], [lightAuto, ACCENTS.blue.light]] as const) {
       expect(token(block, '--acc')).toBe(s.acc)
       expect(token(block, '--acc-2')).toBe(s.acc2)
       expect(token(block, '--on-acc')).toBe(s.on)
@@ -88,7 +88,7 @@ describe('globals.css carries the accents', () => {
     const a = css.indexOf('/* accents:start')
     const body = css.slice(css.indexOf('\n', a) + 1, css.indexOf('/* accents:end */')).trim()
     expect(body).toBe(accentCss())
-    for (const id of ACCENT_IDS.filter((x) => x !== 'lime')) expect(body.split(`[data-accent="${id}"]`).length - 1, id).toBe(3)
+    for (const id of ACCENT_IDS.filter((x) => x !== 'blue')) expect(body.split(`[data-accent="${id}"]`).length - 1, id).toBe(3)
   })
 
   it('no longer spends the system green or white-on-green as the accent', () => {

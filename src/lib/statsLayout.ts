@@ -1,6 +1,7 @@
 // Which cards Stats shows and in which order (Settings, Look & Today, Stats screen; #47).
 // Stored per account in settings.stats = { order, hidden }; nothing stored means the default order below.
 import { makeLayout } from './cardLayout'
+import type { MessageKey } from '@/i18n'
 
 /**
  * every block of Stats that can be moved, in the default order: first the two answers that steer a
@@ -20,3 +21,20 @@ export const statsVisible = L.visible
 export const moveStatsCard = L.move
 export const cleanStats = L.clean
 export const isDefaultStats = L.isDefault
+
+/** the existing heading of each Stats card, so the list says what the screen says */
+export const STATS_NAME: Record<StatsCard, MessageKey> = {
+  tiles: 'stats.custom.card.tiles',
+  links: 'stats.custom.card.links',
+  heatmap: 'insights.heatmap',
+  calories: 'insights.calories',
+  macros: 'insights.macros',
+  averages: 'insights.weekly',
+  drinks: 'drinks.title',
+  micros: 'insights.micros',
+  supplements: 'insights.supplements',
+  patterns: 'pattern.title',
+  weight: 'insights.weight',
+  measurements: 'measure.title',
+}
+

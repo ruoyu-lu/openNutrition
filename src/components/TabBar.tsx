@@ -1,21 +1,22 @@
 'use client'
+// The tab bar of the 2026 redesign, as the iOS 26 apps: a round "log food" button on its own at the
+// left, in the tint colour, and the five tabs in a floating glass bar beside it. The button is the
+// only "+" for food in the app: everything that logs food goes through the one sheet it opens.
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useState } from 'react'
 import Icon from './Icon'
 import { useApp } from './AppProvider'
-import { AddSheet } from './AddSheet'
 import { tabOf } from '@/lib/client/pageStack'
+import { openRecord } from '@/lib/client/record'
 
 export function TabBar() {
   const { t } = useApp()
   const path = usePathname()
-  const [adding, setAdding] = useState(false)
-  // a screen without a tab of its own lights the one it is opened from (Settings under Today)
+  // a screen without a tab of its own lights the one it is opened from (Settings under Calendar)
   const cur = tabOf(path)
   const tab = (href: string, icon: string, label: string, tour: string) => (
-    // Tabs are peers, not levels: switching replaces the entry (as in openGym), so Back never walks
-    // through every tab visited. The tab you are on takes you to the top of its page instead.
+    // Tabs are peers, not levels: switching replaces the entry, so Back never walks through every
+    // tab visited. The tab you are on takes you to the top of its page instead.
     <Link
       href={href}
       replace
@@ -33,21 +34,17 @@ export function TabBar() {
     </Link>
   )
   return (
-    <>
-      <nav id="tabbar" aria-label="Main">
-        {tab('/', 'house', t('tab.today'), 'tab-today')}
-        {tab('/supplements', 'pill', t('tab.supplements'), 'tab-supps')}
-        <button type="button" className="tab-add" data-tour="tab-add" onClick={() => setAdding(true)} aria-haspopup="dialog">
-          <span className="add-dot">
-            <Icon name="plus" />
-          </span>
-          <span>{t('tab.add')}</span>
-        </button>
-        {/* Stats sits where openGym has it, right of the centre button */}
+    <div id="tabbar">
+      <button type="button" className="tab-fab glass" data-tour="tab-add" onClick={() => openRecord()} aria-haspopup="dialog" aria-label={t('tab.record')}>
+        <Icon name="plus" />
+      </button>
+      <nav className="tab-pill glass" aria-label={t('a11y.mainNav')}>
+        {tab('/', 'calendar', t('tab.calendar'), 'tab-today')}
+        {tab('/nutrients', 'leaf', t('tab.nutrients'), 'tab-nutrients')}
         {tab('/stats', 'chart', t('tab.insights'), 'tab-stats')}
-        {tab('/foods', 'utensils', t('tab.foods'), 'tab-foods')}
+        {tab('/supplements', 'pill', t('tab.supps'), 'tab-supps')}
+        {tab('/foods', 'utensils', t('tab.library'), 'tab-foods')}
       </nav>
-      <AddSheet open={adding} onClose={() => setAdding(false)} />
-    </>
+    </div>
   )
 }

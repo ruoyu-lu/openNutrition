@@ -20,12 +20,13 @@ const MAX_SNAPS = 8
 /* ---------- pure helpers (tests/unit/page-stack.test.ts) ---------- */
 
 /** The tab roots: going between them is a fade, never a push or a pop. */
-export const TAB_ROOTS = ['/', '/supplements', '/stats', '/foods']
+export const TAB_ROOTS = ['/', '/nutrients', '/stats', '/supplements', '/foods']
 export const isRoot = (p: string) => TAB_ROOTS.includes(p)
 
 // screens without a tab of their own, by the tab they are opened from
 const PARENT_TAB: [string, string][] = [
   ['/settings', '/'],
+  ['/day', '/'],
   ['/calendar', '/'],
   ['/shopping', '/'],
   ['/add', '/'],
@@ -34,7 +35,6 @@ const PARENT_TAB: [string, string][] = [
   ['/recipes', '/foods'],
   ['/contribute', '/foods'],
   ['/checkin', '/stats'],
-  ['/nutrients', '/stats'],
   ['/admin', '/'],
 ]
 /** The tab a path belongs to, for the tab bar's highlight. */

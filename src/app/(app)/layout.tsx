@@ -8,6 +8,7 @@ import { PullRefresh } from '@/components/PullRefresh'
 import { DocTitle } from '@/components/DocTitle'
 import { PageStack } from '@/components/PageStack'
 import { TourHost } from '@/components/TourHost'
+import { RecordSheet } from '@/components/RecordSheet'
 
 export default function AppLayout({ children }: { children: React.ReactNode }) {
   return (
@@ -18,6 +19,7 @@ export default function AppLayout({ children }: { children: React.ReactNode }) {
           <PullRefresh />
           <PageStack>{children}</PageStack>
           <TabBar />
+          <RecordSheet />
           <TourHost />
         </OnboardGate>
         <Toaster />

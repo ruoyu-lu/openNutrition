@@ -1,11 +1,11 @@
-/* The shell looks like the app it opens (src/app/globals.css): system font, iOS greys, the green accent. */
+/* The shell looks like the app it opens (src/app/globals.css): system font, iOS greys, the blue accent. */
 :root {
   --bg: #0c0e12; --surface: #1c1c1e; --label: #fff; --label-2: rgba(235, 235, 245, .6);
-  --sep: rgba(84, 84, 88, .6); --acc: #30d158; --on-acc: #000; --red: #ff453a;
+  --sep: rgba(84, 84, 88, .6); --acc: #0a72e8; --acc-ink: #4da3ff; --on-acc: #fff; --red: #ff453a;
   color-scheme: dark;
 }
 @media (prefers-color-scheme: light) {
-  :root { --bg: #f2f2f7; --surface: #fff; --label: #000; --label-2: rgba(60, 60, 67, .6); --sep: rgba(60, 60, 67, .29); --acc: #1a7832; --on-acc: #fff; --red: #d70015; color-scheme: light; }
+  :root { --bg: #f2f2f7; --surface: #fff; --label: #000; --label-2: rgba(60, 60, 67, .6); --sep: rgba(60, 60, 67, .29); --acc: #0064d2; --acc-ink: #0058b8; --on-acc: #fff; --red: #d70015; color-scheme: light; }
 }
 * { box-sizing: border-box; }
 html, body { margin: 0; background: var(--bg); color: var(--label); }
@@ -32,18 +32,18 @@ label { font-size: 13px; color: var(--label-2); text-transform: uppercase; lette
 .field:focus { outline-color: var(--acc); }
 .btn { font: inherit; font-weight: 600; border: 0; border-radius: 14px; min-height: 50px; padding: 0 16px; cursor: pointer; }
 .btn.primary { background: var(--acc); color: var(--on-acc); }
-.btn.plain { background: transparent; color: var(--acc); }
+.btn.plain { background: transparent; color: var(--acc-ink); }
 .btn:disabled { opacity: .6; }
 .error { color: var(--red); font-size: 15px; padding: 0 4px; }
 .foot { margin-top: 28px; }
-a { color: var(--acc); text-decoration: none; }
+a { color: var(--acc-ink); text-decoration: none; }
 @media (prefers-contrast: more) { .muted { color: var(--label); } }
 
 /* "or use on this phone only", under the server form */
 .or { text-align: center; margin: 18px 0 10px; opacity: .6; font-size: .875rem; }
 #local .btn { width: 100%; }
 #local .small { margin-top: 8px; }
-.btn.tinted { background: color-mix(in srgb, var(--acc) 16%, var(--surface)); color: var(--acc); }
+.btn.tinted { background: color-mix(in srgb, var(--acc) 16%, var(--surface)); color: var(--acc-ink); }
 
 /* the server in use now, above the form for another one */
 .card { background: var(--surface); border-radius: 14px; padding: 14px 16px; display: flex; flex-direction: column; gap: 4px; text-align: left; margin-top: 8px; }

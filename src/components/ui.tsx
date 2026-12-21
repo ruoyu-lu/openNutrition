@@ -157,6 +157,9 @@ export function NumberInput({
   const fresh = useRef(false)
   // a press on a field that has no focus yet: the focus that follows comes from it
   const pressed = useRef(false)
+  // "2,470" while it is only read, plain "2470" while it is typed in (a separator in the way of editing)
+  const [focused, setFocused] = useState(false)
+  const grouped = !focused && value !== null && Number.isFinite(value) && Math.abs(value) >= 1000 && String(value) === text.replace(',', '.')
   useEffect(() => {
     if (value !== last.current) {
       setText(value === null ? '' : String(value))
@@ -172,7 +175,8 @@ export function NumberInput({
       placeholder={placeholder}
       aria-label={ariaLabel}
       autoFocus={autoFocus}
-      value={text}
+      value={grouped ? value!.toLocaleString(typeof document === 'undefined' ? 'en' : document.documentElement.lang || undefined, { maximumFractionDigits: 2 }) : text}
+      suppressHydrationWarning
       // the old amount is selected, so the first digit replaces it (and a tap away without typing loses nothing). The tap
       // that gives the focus also places the caret when it ends, which would undo the selection, so it is made again on the
       // click that follows; Safari on iPhone also drops a select() made inside the focus event itself
@@ -181,11 +185,12 @@ export function NumberInput({
       }}
       onFocus={(e) => {
         const el = e.currentTarget
+        setFocused(true)
         // only for the tap that gave the focus: after Tab, a later click places the caret as usual
         fresh.current = pressed.current
         pressed.current = false
         // unless something was typed in the meantime: selecting then would make the next digit replace that one
-        const was = el.value
+        const was = grouped ? text : el.value
         window.setTimeout(() => {
           if (document.activeElement === el && el.value === was) el.select()
         }, 0)
@@ -197,6 +202,7 @@ export function NumberInput({
       }}
       onBlur={() => {
         fresh.current = false
+        setFocused(false)
       }}
       onChange={(e) => {
         const s = e.target.value.replace(',', '.')
@@ -219,7 +225,7 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
  * tells how much of the screen the keyboard covers. `full` gives it a fixed tall height, for
  * search sheets whose results must appear right under the field instead of below the keyboard.
  */
-export function Sheet({ open, onClose, title, children, labelledBy, full }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; labelledBy?: string; full?: boolean }) {
+export function Sheet({ open, onClose, title, children, labelledBy, full, head }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; labelledBy?: string; full?: boolean; /** an iOS-style bar (Cancel · title · Done) in place of the plain title */ head?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const scrimRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
@@ -355,7 +361,7 @@ export function Sheet({ open, onClose, title, children, labelledBy, full }: { op
       <div className={'sheet' + (full ? ' full' : '')} role="dialog" aria-modal="true" aria-labelledby={labelledBy ?? (title ? titleId : undefined)} tabIndex={-1} ref={ref}>
         <div className="sheet-hd">
           <div className="grab" />
-          {title && <h3 id={titleId}>{title}</h3>}
+          {head ? <div className="sheet-bar">{head}</div> : title && <h3 id={titleId}>{title}</h3>}
         </div>
         {children}
       </div>

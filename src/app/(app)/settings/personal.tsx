@@ -22,7 +22,7 @@ import { nutrientIcon } from '@/lib/client/icons'
 import { userRings } from '@/lib/client/rings'
 import { SettingsLink } from './sections'
 import { usePatchMe } from './usePatchMe'
-import { STATS_CARDS, isDefaultStats, moveStatsCard, statsHidden, statsOrder, statsVisible, type StatsCard } from '@/lib/statsLayout'
+import { STATS_CARDS, STATS_NAME, isDefaultStats, moveStatsCard, statsHidden, statsOrder, statsVisible, type StatsCard } from '@/lib/statsLayout'
 
 // --------------------------------------------------------------------- look --
 
@@ -322,22 +322,6 @@ function OverviewSettings() {
 }
 
 // -------------------------------------------------------------------- stats --
-
-/** the existing heading of each Stats card, so the list says what the screen says */
-const STATS_NAME: Record<StatsCard, MessageKey> = {
-  tiles: 'stats.custom.card.tiles',
-  links: 'stats.custom.card.links',
-  heatmap: 'insights.heatmap',
-  calories: 'insights.calories',
-  macros: 'insights.macros',
-  averages: 'insights.weekly',
-  drinks: 'drinks.title',
-  micros: 'insights.micros',
-  supplements: 'insights.supplements',
-  patterns: 'pattern.title',
-  weight: 'insights.weight',
-  measurements: 'measure.title',
-}
 
 /** Settings, Look & Today, Stats screen (#47): show, hide and order the cards of Stats. Saved with every tap. */
 export function StatsSettingsPage() {

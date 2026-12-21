@@ -162,7 +162,7 @@ describe('the script before the first paint', () => {
   })
 
   it('does nothing for a fresh device, the default accent or junk', () => {
-    for (const stored of [{}, { 'on-accent': 'lime', 'on-theme': 'system', 'on-display': '{"text":"default"}' }, { 'on-accent': '"><script>', 'on-display': 'oops', 'on-theme': 'pink' }, { 'on-display': 'null' }]) {
+    for (const stored of [{}, { 'on-accent': 'blue', 'on-theme': 'system', 'on-display': '{"text":"default"}' }, { 'on-accent': '"><script>', 'on-display': 'oops', 'on-theme': 'pink' }, { 'on-display': 'null' }]) {
       const f = boot(stored as Record<string, string>)
       expect(f.attrs.size, JSON.stringify(stored)).toBe(0)
       expect(f.style.size).toBe(0)

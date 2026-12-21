@@ -2,7 +2,7 @@
 import { unitWord } from '@/components/units'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useRef, useState } from 'react'
+import { Fragment, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { SwipeRow } from '@/components/SwipeRow'
 import Icon from '@/components/Icon'
@@ -131,31 +131,45 @@ export default function SupplementsPage() {
   return (
     <>
       <Header
-        title={t('supp.title')}
+        title={t('supp.titleFull')}
         sub={date === localISO() ? undefined : fmt.date(date)}
-        right={<button data-tour="supp-add" className="iconbtn !bg-acc-soft !text-acc-ink" onClick={() => { setFindMode('manage'); setFinding(true) }} aria-label={t('supp.find')}><Icon name="plus" /></button>}
+        right={<button data-tour="supp-add" className="nav-text" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('common.edit')}</button>}
       />
       {stack.error && <ErrorBox error={stack.error} onRetry={stack.reload} t={t} stale={!!stack.data} />}
 
-      {due.length > 0 && (
-        <>
-          <div className="sec-t"><span>{t('supp.due')}</span></div>
-          <section className="sect-b mb-3">
-            {due
-              .flatMap((i) => i.today.doses.map((d) => ({ i, d })))
-              .sort((a, b) => a.d.time.localeCompare(b.d.time))
-              .map(({ i, d }) => (
-                <div key={i.id + d.time} className="lrow">
-                  <span className="lrow-m">
-                    <span className="lrow-t clamp2">{i.supplement.name}</span>
-                    <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
-                  </span>
-                  {d.taken ? <span className="tag acc"><Icon name="check" /> {t('supp.taken')}</span> : <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>}
-                </div>
-              ))}
-          </section>
-        </>
-      )}
+      {due.length > 0 && (() => {
+        const doses = due.flatMap((i) => i.today.doses.map((d) => ({ i, d }))).sort((a, b) => a.d.time.localeCompare(b.d.time))
+        const taken = doses.filter((x) => x.d.taken).length
+        // morning, midday, evening: the times of the plan, in the words people use
+        const part = (time: string) => (time < '11:00' ? 'morning' : time < '17:00' ? 'day' : 'evening')
+        const parts = (['morning', 'day', 'evening'] as const).map((p) => ({ p, list: doses.filter((x) => part(x.d.time) === p) })).filter((g) => g.list.length)
+        return (
+          <>
+            <div className="supp-prog">
+              <span>{date === localISO() ? t('supp.takenToday') : t('supp.takenOn', { date: fmt.date(date) })}</span>
+              <b className="num">{taken} / {doses.length}</b>
+              <span className="bar"><i style={{ width: `${(taken / doses.length) * 100}%`, background: 'var(--green)' }} /></span>
+            </div>
+            {parts.map((g) => (
+              <Fragment key={g.p}>
+                <div className="sec-t"><span>{t(`supp.part.${g.p}` as MessageKey)}</span></div>
+                <section className="sect-b mb-3">
+                  {g.list.map(({ i, d }) => (
+                    <div key={i.id + d.time} className="lrow">
+                      <span className={'supp-check' + (d.taken ? ' on' : '')} aria-hidden="true">{d.taken && <Icon name="check" />}</span>
+                      <span className="lrow-m">
+                        <span className="lrow-t clamp2">{i.supplement.name}</span>
+                        <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
+                      </span>
+                      {d.taken ? <span className="small dim">{t('supp.taken')}</span> : <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>}
+                    </div>
+                  ))}
+                </section>
+              </Fragment>
+            ))}
+          </>
+        )
+      })()}
 
       <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc-ink hit" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
       {stack.loading && <Skeleton h={60} />}

@@ -13,7 +13,7 @@ import Icon from './Icon'
 import { NumberInput, Sheet, toast, errorText } from './ui'
 import { defaultAmount, unitOptions } from './units'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { localISO } from '@/lib/client/format'
+import { homeHref } from '@/lib/client/format'
 import { foodName } from '@/lib/client/foodName'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Food } from '@/lib/client/types'
@@ -42,20 +42,20 @@ const speechCtor = (): (new () => Recognition) | null => {
   return w.SpeechRecognition ?? w.webkitSpeechRecognition ?? null
 }
 
-export function DescribeSheet({ open, onClose, date, meal }: { open: boolean; onClose: () => void; date: string; meal: string }) {
+export function DescribeSheet({ open, onClose, date, meal, initial, onDone }: { open: boolean; onClose: () => void; date: string; meal: string; initial?: string; onDone?: () => void }) {
   const { t } = useApp()
   return (
     <Sheet open={open} onClose={onClose} title={t('describe.title')}>
-      {open && <DescribeBody onClose={onClose} date={date} meal={meal} />}
+      {open && <DescribeBody onClose={onClose} date={date} meal={meal} initial={initial} onDone={onDone} />}
     </Sheet>
   )
 }
 
-function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: string; meal: string }) {
+function DescribeBody({ onClose, date, meal, initial, onDone }: { onClose: () => void; date: string; meal: string; initial?: string; onDone?: () => void }) {
   const { t, fmt, user } = useApp()
   const router = useRouter()
   const imperial = user.unitSystem === 'imperial'
-  const [text, setText] = useState('')
+  const [text, setText] = useState(initial ?? '')
   const [items, setItems] = useState<Item[] | null>(null)
   const [busy, setBusy] = useState(false)
   const [listening, setListening] = useState<Recognition | null>(null)
@@ -124,7 +124,8 @@ function DescribeBody({ onClose, date, meal }: { onClose: () => void; date: stri
       invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/foods/frequent', '/api/v1/analytics/')
       toast(t('add.multiLogged', { n: chosen.length }))
       onClose()
-      router.push(date === localISO() ? '/' : `/?date=${date}`)
+      if (onDone) onDone()
+      else router.push(homeHref(date))
     } catch (e) {
       toast(errorText(e, t), true)
     } finally {

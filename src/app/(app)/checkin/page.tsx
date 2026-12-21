@@ -158,7 +158,7 @@ export default function CheckInPage() {
               tint="var(--green)"
               title={t('checkin.pace')}
               value={paceNow}
-              options={PACES.map((p) => ({ value: p, label: pctMode ? pctLabel(p) : paceLabel(p), subtitle: pctMode && p !== 0 && bodyKg ? t('checkin.pace.aboutKg', { kg: fmt.num(Math.abs((p * bodyKg) / 100), 2) }) : undefined }))}
+              options={(PACES.includes(paceNow) ? PACES : [...PACES, paceNow].sort((a, b) => a - b)).map((p) => ({ value: p, label: pctMode ? pctLabel(p) : paceLabel(p), subtitle: pctMode && p !== 0 && bodyKg ? t('checkin.pace.aboutKg', { kg: fmt.num(Math.abs((p * bodyKg) / 100), 2) }) : undefined }))}
               onChange={setPace}
             />
             <div className="lrow !flex-wrap">

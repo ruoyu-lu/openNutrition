@@ -38,21 +38,27 @@ export const FL_OZ_ML = 29.5735295625
 export function makeFormat(p: Prefs) {
   const num = (v: number, digits?: number) => numberFormat(p.locale, digits ?? smartDigits(v)).format(v)
   const energyValue = (kcal: number) => (p.energyUnit === 'kj' ? kcalToKj(kcal) : kcal)
-  const energyUnit = p.energyUnit === 'kj' ? 'kJ' : 'kcal'
+  // Chinese writes the units out, as the iPhone's Health app does: 千卡, 千焦, 克
+  const zh = p.locale.startsWith('zh')
+  const energyUnit = p.energyUnit === 'kj' ? (zh ? '千焦' : 'kJ') : zh ? '千卡' : 'kcal'
+  const gramUnit = zh ? '克' : 'g'
   return {
     num,
     energyUnit,
+    gramUnit,
+    /** how a list of names is joined in running text: "Oats, Milk" or "燕麦、牛奶" */
+    listSep: zh ? '、' : ', ',
     energyValue,
     energy: (kcal: number) => `${num(Math.round(energyValue(kcal)), 0)} ${energyUnit}`,
     energyNum: (kcal: number) => num(Math.round(energyValue(kcal)), 0),
     nutrient(code: NutrientCode, v: number) {
       if (code === 'energy') return this.energy(v)
       const unit = NUTRIENT_BY_CODE[code]?.unit ?? 'g'
-      return `${num(v)} ${unit}`
+      return `${num(v)} ${unit === 'g' ? gramUnit : unit}`
     },
     grams(g: number, unit: 'g' | 'ml' = 'g') {
       if (p.unitSystem === 'imperial') return unit === 'g' ? `${num(g / 28.349523125, 1)} oz` : `${num(g / FL_OZ_ML, 1)} fl oz`
-      return `${num(g, g < 10 ? 1 : 0)} ${unit}`
+      return `${num(g, g < 10 ? 1 : 0)} ${unit === 'g' ? gramUnit : unit}`
     },
     /** A drink amount: ml or litres, fl oz with Imperial (stored in ml either way). */
     volume(ml: number) {
@@ -119,6 +125,16 @@ export function goBack(router: { back: () => void; push: (href: string) => void;
 /** "Today" / "Yesterday" / "Tomorrow" or a short date, for date pills. */
 /** How far ahead meals can be planned. */
 export const PLAN_DAYS = 7
+
+/** The calendar (the home screen) with that day chosen: where logging lands you. */
+export function homeHref(iso: string): string {
+  return iso === localISO() ? '/' : `/?d=${iso}`
+}
+
+/** One day in full: its rings, meals, drinks, note and the rest (the former Today screen). */
+export function dayHref(iso: string): string {
+  return `/day?date=${iso}`
+}
 
 export function relDay(iso: string, t: (k: 'common.today' | 'common.yesterday' | 'common.tomorrow') => string, fmtDate: (iso: string, o?: Intl.DateTimeFormatOptions) => string): string {
   const today = localISO()

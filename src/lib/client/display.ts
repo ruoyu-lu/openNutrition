@@ -212,7 +212,7 @@ export function reducedMotion(win: Window | undefined = typeof window === 'undef
 export const BOOT_SCRIPT =
   "try{var d=document.documentElement,s=localStorage;" +
   "var t=s.getItem('on-theme');if(t==='dark'||t==='light')d.setAttribute('data-theme',t);" +
-  "var a=s.getItem('on-accent');if(a&&/^[a-z]{3,10}$/.test(a)&&a!=='lime')d.setAttribute('data-accent',a);" +
+  "var a=s.getItem('on-accent');if(a&&/^[a-z]{3,10}$/.test(a)&&a!=='blue')d.setAttribute('data-accent',a);" +
   "var p=JSON.parse(s.getItem('on-display')||'{}')||{};" +
   "if(p.motion==='less')d.classList.add('reduce-motion');" +
   "var z={smallest:.82,small:.9,large:1.12,larger:1.25,largest:1.4},k=z[p.text]||0;" +

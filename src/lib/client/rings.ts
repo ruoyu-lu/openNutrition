@@ -20,9 +20,10 @@ export interface RingConf {
 }
 export const MAX_RINGS = 4
 export const DEFAULT_RINGS: RingConf[] = [
-  { metric: 'energy', color: 'pearl' },
-  { metric: 'protein', color: 'coral' },
-  { metric: 'carbohydrate', color: 'sky' },
+  // the redesign's Apple Fitness trio: energy, protein, carbs
+  { metric: 'energy', color: 'fuchsia' },
+  { metric: 'protein', color: 'leaf' },
+  { metric: 'carbohydrate', color: 'aqua' },
 ]
 /** colours saved before the openNutrition palette, mapped to their nearest swatch */
 const LEGACY: Record<string, RingColor> = { red: 'coral', green: 'lime', cyan: 'sky', orange: 'amber', yellow: 'amber', purple: 'violet', blue: 'sky', pink: 'rose', white: 'pearl' }

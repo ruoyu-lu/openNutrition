@@ -129,6 +129,10 @@ export interface FoodSheetProps {
   favourite?: boolean
   onLogged?: () => void
   footer?: ReactNode
+  /** pick a portion without saving it: the record sheet keeps it in its list until Save */
+  onPick?: (p: { amount: number; unit: string }) => void
+  /** with onPick: take the food out of that list */
+  onRemove?: () => void
 }
 
 export function FoodSheet(props: FoodSheetProps) {
@@ -140,7 +144,7 @@ export function FoodSheet(props: FoodSheetProps) {
   )
 }
 
-function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', favourite, onLogged, footer }: FoodSheetProps & { food: SheetFood }) {
+function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', favourite, onLogged, footer, onPick, onRemove }: FoodSheetProps & { food: SheetFood }) {
   const { t, fmt, user } = useApp()
   const imperial = user.unitSystem === 'imperial'
   // the allergens this person avoids, as the label declares them
@@ -219,6 +223,11 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
 
   async function submit() {
     if (!amount || !result?.ok) return
+    if (onPick) {
+      onPick({ amount, unit })
+      onClose()
+      return
+    }
     setBusy(true)
     try {
       if (entry) {
@@ -239,6 +248,27 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
       }
       invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/foods/frequent', '/api/v1/analytics/')
       toast(entry ? t('common.saved') : t('add.logged', { name: localName(food.names, user.locale) ?? food.name }))
+      onLogged?.()
+      onClose()
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function remove() {
+    if (onRemove) {
+      onRemove()
+      onClose()
+      return
+    }
+    if (!entry) return
+    setBusy(true)
+    try {
+      await api(`/api/v1/diary/entries/${entry.id}`, { method: 'DELETE' })
+      invalidate('/api/v1/diary/', '/api/v1/analytics/')
+      toast(t('common.deleted'))
       onLogged?.()
       onClose()
     } catch (e) {
@@ -376,8 +406,8 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         <Link className="btn plain fs-copy" href={`/contribute?copy=${food.foodId}`}><Icon name="pencil" /> {t('food.copyGaps')}</Link>
       )}
 
-      {/* where it goes */}
-      <div className="fs-where">
+      {/* where it goes (the record sheet decides that for foods picked there) */}
+      <div className="fs-where" hidden={!!onPick}>
         <label className="pill-select">
           <Icon name={mealIcon(mealSlot, mealName)} />
           <span className="truncate">{mealName}</span>
@@ -428,9 +458,12 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
       </details>
       {footer}
 
-      <div className="sheet-foot">
+      <div className={'sheet-foot' + (onRemove ? ' two' : '')}>
+        {onRemove && (
+          <button className="btn danger" onClick={() => void remove()} disabled={busy}>{t('common.delete')}</button>
+        )}
         <button className="btn primary" data-tour="food-log" onClick={submit} disabled={busy || !amount || !result?.ok}>
-          {busy ? t('common.loading') : entry ? t('food.update') : t('food.log')}
+          {busy ? t('common.loading') : entry || onPick ? t('common.save') : t('food.log')}
           {!busy && energy !== undefined && <span className="opacity-70 font-medium">· {fmt.energy(energy)}</span>}
         </button>
         {food.recipeId && !entry && (

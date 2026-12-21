@@ -2,6 +2,8 @@
 // Settings root: the account card and one row per page, each showing its current value so
 // most questions are answered without opening anything.
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { canGoBack } from '@/lib/client/pageStack'
 import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
@@ -42,12 +44,15 @@ export default function SettingsPage() {
     // next sign-in back to this page
     window.location.replace('/login')
   }
+  const router = useRouter()
+  // opened from the calendar's avatar like a sheet: Done goes back to where it came from
+  const done = () => (canGoBack() ? router.back() : router.push('/'))
   const [q, setQ] = useState('')
   const hits = searchSettings(q, t, { local: IS_LOCAL, admin: user.role === 'admin' })
   const searching = q.trim().length > 0
   return (
     <>
-      <Header title={t('settings.title')} back={{ label: t('tab.today'), to: '/' }} />
+      <Header title={t('settings.title')} right={<button className="nav-text font-semibold" onClick={done}>{t('common.done')}</button>} />
       <div className="fb-search mb-4" role="search">
         <span className="fb-search-i"><Icon name="magnifier" /></span>
         <input className="field" type="search" inputMode="search" enterKeyHint="search" autoCapitalize="off" placeholder={t('settings.search')} aria-label={t('settings.search')} value={q} onChange={(e) => setQ(e.target.value)} />
@@ -83,25 +88,29 @@ function SettingsRoot({ cur, ai, og, login, signOut }: { cur: Targets | null | u
         <span className="lrow-c"><Icon name="chevronRight" /></span>
       </Link>
 
-      <Section>
+      <Section title={t('settings.group.goals')}>
         <SettingsLink id="targets" value={cur?.energy !== undefined ? fmt.energy(cur.energy) : t('settings.notSet')} />
         <SettingsLink id="rings" value={<RingDots />} />
         <SettingsLink id="drinks" value={cur?.water ? fmt.litres(cur.water) : t('settings.notSet')} />
+      </Section>
+      <Section title={t('settings.group.logging')}>
         <SettingsLink id="meals" value={String(user.settings.mealSlots.length)} />
-        <Row icon="pill" tint="var(--green)" title={t('tab.supplements')} chevron href="/supplements" />
-      </Section>
-      <Section>
-        <SettingsLink id="notifications" value={remindersOn(user.settings) ? t('notif.count', { n: remindersOn(user.settings) }) : t('notif.none')} />
-      </Section>
-      <Section>
-        <SettingsLink id="general" value={`${LOCALES.find((l) => l.id === user.locale)?.name ?? user.locale} · ${user.energyUnit === 'kj' ? 'kJ' : 'kcal'}`} />
-        <SettingsLink id="look" value={`${t(`settings.theme.${user.theme}` as MessageKey)} · ${t(`accent.${accentId(user.settings.accent)}` as MessageKey)}`} />
+        <Row icon="pill" tint="var(--green)" title={t('supp.titleFull')} chevron href="/supplements" />
         <SettingsLink id="photos" value={ai ? (ai.enabled ? t('settings.on') : t('settings.off')) : undefined} />
       </Section>
+      <Section title={t('settings.group.reminders')}>
+        <SettingsLink id="notifications" value={remindersOn(user.settings) ? t('notif.count', { n: remindersOn(user.settings) }) : t('notif.none')} />
+      </Section>
+      <Section title={t('settings.group.general')}>
+        <SettingsLink id="general" value={`${LOCALES.find((l) => l.id === user.locale)?.name ?? user.locale} · ${user.energyUnit === 'kj' ? 'kJ' : 'kcal'}`} />
+        <SettingsLink id="look" value={`${t(`settings.theme.${user.theme}` as MessageKey)} · ${t(`accent.${accentId(user.settings.accent)}` as MessageKey)}`} />
+      </Section>
       <IphoneSection />
-      <Section>
+      <Section title={t('settings.group.data')}>
         <SettingsLink id="data" value={og?.linked ? 'openGym' : undefined} />
         <SettingsLink id="import" subtitle="MyFitnessPal · Cronometer · Lose It!" />
+      </Section>
+      <Section title={t('settings.group.help')}>
         <Row icon="sparkles" tint="var(--pink, #ff375f)" title={t('settings.rerunSetup')} chevron href="/welcome?from=settings" />
         <SettingsLink id="tutorials" />
         <Row icon="info" tint="var(--grey)" title={t('settings.about')} chevron href="/about" />

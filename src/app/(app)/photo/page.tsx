@@ -11,7 +11,7 @@ import { FoodPicker } from '@/components/FoodPicker'
 import Icon from '@/components/Icon'
 import { DatePill, ErrorBox, Header, NumberInput, Skeleton, toast, errorText } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
-import { localISO, relDay } from '@/lib/client/format'
+import { homeHref, localISO, relDay } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
@@ -215,7 +215,7 @@ export default function PhotoPage() {
       invalidate('/api/v1/diary/', '/api/v1/analytics/', '/api/v1/foods/recent', '/api/v1/foods/frequent')
       toast(t('common.saved'))
       remember(null)
-      router.push(date === localISO() ? '/' : `/?date=${date}`)
+      router.push(homeHref(date))
     } catch (e) {
       toast(errorText(e, t), true)
     } finally {

@@ -3,7 +3,7 @@
 // heatmap of the last twelve months, then curves drawn by openGym's line chart. Averages count
 // logged days; incomplete days say so in the tooltip and the table.
 import Link from 'next/link'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { Fragment, useMemo, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { DataTable } from '@/components/charts'
@@ -15,16 +15,16 @@ import { SwipeRow } from '@/components/SwipeRow'
 import { MeasurementsCard } from '@/components/MeasurementsCard'
 import { PatternsCard } from '@/components/PatternsCard'
 import { LineChart, type ChartPoint } from '@/components/LineChart'
-import { DatePill, Empty, ErrorBox, Header, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
+import { DatePill, Empty, ErrorBox, Header, Section, Segmented, SelectRow, Sheet, Skeleton, Stepper, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { addDays, localISO, relDay } from '@/lib/client/format'
+import { addDays, dayHref, localISO, relDay } from '@/lib/client/format'
 import { ringColor, userRings, type RingMetric, type RingValues } from '@/lib/client/rings'
 import type { User } from '@/lib/client/types'
 import { lbToKg } from '@/lib/nutrients/units'
 import type { NutrientCode, NutrientMap } from '@/lib/nutrients/registry'
 import type { MessageKey } from '@/i18n'
 import { intlLocale } from '@/i18n/locales'
-import { STATS_RANGED, statsVisible, type StatsCard } from '@/lib/statsLayout'
+import { STATS_CARDS, STATS_NAME, STATS_RANGED, statsVisible, type StatsCard } from '@/lib/statsLayout'
 
 interface DayRow {
   date: string
@@ -64,6 +64,8 @@ export default function StatsPage() {
   const { t, fmt, user } = useApp()
   const router = useRouter()
   const [range, setRange] = useState<(typeof RANGES)[number]>('30')
+  const params = useSearchParams()
+  const focus = (STATS_CARDS as readonly string[]).includes(params.get('m') ?? '') ? (params.get('m') as StatsCard) : null
   const to = localISO()
   const from = addDays(to, -(Number(range) - 1))
   const h = useApi<History>(`/api/v1/analytics/history?from=${from}&to=${to}`)
@@ -140,14 +142,14 @@ export default function StatsPage() {
 
   return (
     <>
-      <Header
-        title={t('insights.title')}
-        right={
-          <Link href="/calendar" className="iconbtn" aria-label={t('cal.title')}>
-            <Icon name="calendar" />
-          </Link>
-        }
-      />
+      {focus ? (
+        <Header title={t(STATS_NAME[focus])} back={{ label: t('tab.insights'), to: '/stats' }} />
+      ) : (
+        <Header
+          title={t('tab.insights')}
+          right={<Link href="/settings/stats" className="nav-text">{t('common.edit')}</Link>}
+        />
+      )}
       {h.error && <ErrorBox error={h.error} onRetry={h.reload} t={t} stale={!!h.data} />}
       {!data && !h.error && <><Skeleton h={180} /><Skeleton h={160} /><Skeleton h={220} /></>}
 
@@ -185,7 +187,7 @@ export default function StatsPage() {
               {year.data ? (
                 <Heatmap
                   days={heatDays}
-                  onDay={(d) => router.push(d === to ? '/' : `/?date=${d}`)}
+                  onDay={(d) => router.push(dayHref(d))}
                   monthName={monthName}
                   dayName={dayName}
                   title={(d) => `${fmt.date(d.date)}${d.goal && d.value !== undefined ? ` · ${Math.round((d.value / d.goal) * 100)} %` : d.logged ? ` · ${t('insights.logged')}` : ''}`}
@@ -292,8 +294,6 @@ export default function StatsPage() {
           measurements: data && <MeasurementsCard short={short} monthName={monthName} />,
         }
         const shown = statsVisible(user.settings.stats)
-        // the period picker sits right above the first card it changes (none shown: at the end, so the empty note still has a place)
-        const firstRanged = shown.find((id) => STATS_RANGED.includes(id))
         const picker = (
           <Fragment key="range">
             <div className="seg-range">
@@ -302,22 +302,87 @@ export default function StatsPage() {
             {nothing && <Empty icon="chartLine" title={t('insights.empty')}>{t('insights.emptyHint')}</Empty>}
           </Fragment>
         )
+        // one card on its own page, with the period above it when it has one
+        if (focus) return <>{STATS_RANGED.includes(focus) && picker}{cards[focus]}</>
+        // pinned: the cards with one number and a curve, as Health's summary tiles
+        const lastW = weights[weights.length - 1]
+        const waterDays = logged.filter((d) => d.water > 0)
+        const protDays = logged.filter((d) => d.food.protein !== undefined)
+        const pin: Partial<Record<StatsCard, { icon: string; color: string; value: React.ReactNode; spark: number[] }>> = {
+          weight: { icon: 'scale', color: 'var(--purple)', value: lastW ? <>{fmt.num(fmt.weightValue(lastW.weightKg), 1)}<small> {fmt.weightUnit}</small></> : '–', spark: weights.map((w) => w.weightKg) },
+          calories: { icon: 'flame', color: colorOf('energy'), value: avgEnergy !== null ? <>{fmt.energyNum(avgEnergy)}<small> {fmt.energyUnit}</small></> : '–', spark: energyDays.map((d) => d.food.energy!) },
+          macros: { icon: 'wheat', color: colorOf('protein'), value: protDays.length ? <>{fmt.num(protDays.reduce((x, d) => x + d.food.protein!, 0) / protDays.length, 0)}<small> {fmt.gramUnit} {t('nutrient.protein')}</small></> : '–', spark: protDays.map((d) => d.food.protein!) },
+          drinks: { icon: 'glass', color: 'var(--rc-sky)', value: waterDays.length ? <>{fmt.num(waterDays.reduce((x, d) => x + d.water, 0) / waterDays.length / 1000, 1)}<small> l</small></> : '–', spark: waterDays.map((d) => d.water) },
+          heatmap: { icon: 'target', color: 'var(--green)', value: data ? <>{data.consistency.loggedDays}<small> / {data.consistency.days} {t('insights.tile.days')}</small></> : '–', spark: [] },
+        }
+        const pinned = shown.filter((id) => pin[id])
+        const rest = STATS_CARDS.filter((id) => !pin[id] && id !== 'links' && id !== 'patterns')
+        const ICON: Partial<Record<StatsCard, [string, string]>> = { averages: ['chart', 'var(--blue)'], tiles: ['list', 'var(--indigo)'], micros: ['leaf', 'var(--teal)'], supplements: ['pill', 'var(--green)'], measurements: ['person', 'var(--orange)'] }
         return (
           <>
-            {shown.map((id) => (
-              <Fragment key={id}>
-                {id === firstRanged && picker}
-                {cards[id]}
-              </Fragment>
-            ))}
-            {!firstRanged && nothing && picker}
-            <Link href="/settings/stats" className="stats-custom small">
-              <Icon name="gear" /> {t('stats.custom.link')}
-            </Link>
+            <Section title={t('stats.review')}>
+              <ExpenditureRow />
+            </Section>
+            {picker}
+            {pinned.length > 0 && (
+              <>
+                <div className="sec-t">{t('stats.pinned')}</div>
+                <div className="stat-pins">
+                  {pinned.map((id) => (
+                    <Link key={id} href={`/stats?m=${id}`} className="stat-pin press">
+                      <span className="stat-pin-h" style={{ color: pin[id]!.color }}><Icon name={pin[id]!.icon} />{t(STATS_NAME[id])}<Icon name="chevronRight" /></span>
+                      <span className="stat-pin-v num">{pin[id]!.value}</span>
+                      <Spark values={pin[id]!.spark} color={pin[id]!.color} />
+                    </Link>
+                  ))}
+                </div>
+              </>
+            )}
+            <Section title={t('stats.all')}>
+              {rest.map((id) => (
+                <Link key={id} href={`/stats?m=${id}`} className="lrow tap">
+                  <span className="lrow-i" style={{ '--tint': ICON[id]?.[1] ?? 'var(--grey)' } as React.CSSProperties}><Icon name={ICON[id]?.[0] ?? 'chart'} /></span>
+                  <span className="lrow-m"><span className="lrow-t">{t(STATS_NAME[id])}</span></span>
+                  <span className="lrow-c"><Icon name="chevronRight" /></span>
+                </Link>
+              ))}
+              {(['heatmap', 'weight', 'calories', 'macros', 'drinks'] as const).filter((id) => !pinned.includes(id)).map((id) => (
+                <Link key={id} href={`/stats?m=${id}`} className="lrow tap">
+                  <span className="lrow-i" style={{ '--tint': pin[id]!.color } as React.CSSProperties}><Icon name={pin[id]!.icon} /></span>
+                  <span className="lrow-m"><span className="lrow-t">{t(STATS_NAME[id])}</span></span>
+                  <span className="lrow-c"><Icon name="chevronRight" /></span>
+                </Link>
+              ))}
+              <Link href="/nutrients" className="lrow tap">
+                <span className="lrow-i" style={{ '--tint': 'var(--teal)' } as React.CSSProperties}><Icon name="leaf" /></span>
+                <span className="lrow-m"><span className="lrow-t">{t('nutr.statsRow')}</span><span className="lrow-s">{t('nutr.statsSub')}</span></span>
+                <span className="lrow-c"><Icon name="chevronRight" /></span>
+              </Link>
+            </Section>
+            {shown.includes('patterns') && (
+              <>
+                <div className="sec-t">{t('stats.patterns')}</div>
+                {cards.patterns}
+              </>
+            )}
           </>
         )
       })()}
     </>
+  )
+}
+
+/** A small curve under a pinned number: the shape of the period, no axes. */
+function Spark({ values, color }: { values: number[]; color: string }) {
+  if (values.length < 2) return <span className="stat-spark" />
+  const lo = Math.min(...values)
+  const hi = Math.max(...values)
+  const span = hi - lo || 1
+  const pts = values.map((v, i) => `${(i / (values.length - 1)) * 100},${28 - ((v - lo) / span) * 24}`).join(' ')
+  return (
+    <svg className="stat-spark" viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true">
+      <polyline points={pts} fill="none" stroke={color} strokeWidth="2" vectorEffect="non-scaling-stroke" strokeLinejoin="round" strokeLinecap="round" />
+    </svg>
   )
 }
 

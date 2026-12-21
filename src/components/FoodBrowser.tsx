@@ -14,7 +14,7 @@ import { FoodSheet, logLast, sheetFoodFromFood, type SheetFood } from './FoodShe
 import Icon from './Icon'
 import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast, errorText, Tip } from './ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
-import { localISO } from '@/lib/client/format'
+import { homeHref, localISO } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import { portionFor } from './units'
 import type { Food, Totals } from '@/lib/client/types'
@@ -227,7 +227,7 @@ function MultiBar({ picked, date, meal, onDone }: { picked: Food[]; date: string
       invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/foods/frequent', '/api/v1/analytics/')
       toast(t('add.multiLogged', { n: rows.length }))
       onDone()
-      router.push(date === localISO() ? '/' : `/?date=${date}`)
+      router.push(homeHref(date))
     } catch (e) {
       toast(errorText(e, t), true)
     } finally {
@@ -257,7 +257,7 @@ function localMatches(q: string, list: Food[]): Food[] {
   })
 }
 
-function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: string; category: string | null; byProtein?: boolean; onPick: (f: Food) => void; pickedIds?: Set<string> | null }) {
+export function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: string; category: string | null; byProtein?: boolean; onPick: (f: Food) => void; pickedIds?: Set<string> | null }) {
   const { t, user } = useApp()
   const [page, setPage] = useState(1)
   const [seen, setSeen] = useState(q + '|' + category + '|' + byProtein)
@@ -367,7 +367,7 @@ function SearchResults({ q, category, byProtein, onPick, pickedIds }: { q: strin
   )
 }
 
-function FoodList({ path, empty, icon, onPick, onQuick, action, favIds, pickedIds }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; onQuick?: (f: Food) => void; action?: React.ReactNode; favIds?: Set<string>; pickedIds?: Set<string> | null }) {
+export function FoodList({ path, empty, icon, onPick, onQuick, action, favIds, pickedIds }: { path: string; empty: string; icon: string; onPick: (f: Food) => void; onQuick?: (f: Food) => void; action?: React.ReactNode; favIds?: Set<string>; pickedIds?: Set<string> | null }) {
   const { t } = useApp()
   async function toggleFav(f: Food) {
     const on = !favIds?.has(f.id)
@@ -498,7 +498,7 @@ function SavedMeals({ date, meal }: { date: string; meal: string }) {
       await api(`/api/v1/saved-meals/${id}/log`, { body: { date, mealSlot: meal } })
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
       toast(t('common.saved'))
-      router.push(date === localISO() ? '/' : `/?date=${date}`)
+      router.push(homeHref(date))
     } catch (e) {
       toast(errorText(e, t), true)
     }
@@ -536,19 +536,19 @@ function SavedMeals({ date, meal }: { date: string; meal: string }) {
  * "My average dinner": for a meal that was not tracked. Shows what this meal usually is for this
  * person (or, with too little history, a usual share of their day) and logs it as an estimate.
  */
-function AverageSheet({ open, onClose, date, meal }: { open: boolean; onClose: () => void; date: string; meal: string }) {
+export function AverageSheet({ open, onClose, date, meal, onDone }: { open: boolean; onClose: () => void; date: string; meal: string; onDone?: () => void }) {
   const { t, user } = useApp()
   const slot = user.settings.mealSlots.find((s) => s.id === meal)?.name ?? meal
   return (
     <Sheet open={open} onClose={onClose} title={t('avg.title', { meal: slot })}>
-      {open && <AverageBody onClose={onClose} date={date} meal={meal} slot={slot} />}
+      {open && <AverageBody onClose={onClose} date={date} meal={meal} slot={slot} onDone={onDone} />}
     </Sheet>
   )
 }
 
 type Average = { basis: 'own' | 'typical'; days: number; fromTargets: boolean; share: number; nutrients: Record<string, number> }
 
-function AverageBody({ onClose, date, meal, slot }: { onClose: () => void; date: string; meal: string; slot: string }) {
+function AverageBody({ onClose, date, meal, slot, onDone }: { onClose: () => void; date: string; meal: string; slot: string; onDone?: () => void }) {
   const { t, fmt } = useApp()
   const router = useRouter()
   const r = useApi<Average>(`/api/v1/diary/average?meal=${encodeURIComponent(meal)}&date=${date}`)
@@ -566,7 +566,8 @@ function AverageBody({ onClose, date, meal, slot }: { onClose: () => void; date:
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
       toast(t('add.logged', { name }))
       onClose()
-      router.push(date === localISO() ? '/' : `/?date=${date}`)
+      if (onDone) onDone()
+      else router.push(homeHref(date))
     } catch (e) {
       toast(errorText(e, t), true)
     } finally {
@@ -599,7 +600,7 @@ function AverageBody({ onClose, date, meal, slot }: { onClose: () => void; date:
 }
 
 /** A quick entry: a name and the numbers off a menu or a packet, for the whole portion. */
-function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () => void; date: string; meal: string }) {
+export function QuickSheet({ open, onClose, date, meal, onDone }: { open: boolean; onClose: () => void; date: string; meal: string; onDone?: () => void }) {
   const { t, user } = useApp()
   const router = useRouter()
   const [name, setName] = useState('')
@@ -622,7 +623,8 @@ function QuickSheet({ open, onClose, date, meal }: { open: boolean; onClose: () 
       invalidate('/api/v1/diary/', '/api/v1/analytics/')
       toast(t('add.logged', { name: label }))
       onClose()
-      router.push(date === localISO() ? '/' : `/?date=${date}`)
+      if (onDone) onDone()
+      else router.push(homeHref(date))
     } catch (e) {
       toast(errorText(e, t), true)
     } finally {

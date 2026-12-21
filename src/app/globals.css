@@ -37,13 +37,13 @@
      small text on white (2 to 3.5:1); light mode swaps in deeper ones that reach 4.5:1 */
   --red-t: var(--red); --orange-t: var(--orange); --green-t: var(--green); --blue-t: var(--blue); --yellow-t: var(--yellow); --grey-t: var(--grey);
 
-  /* the accent: lime, the family's logo green (openGym's "brand"). --acc fills, --acc-2 is the fill
+  /* the accent: iOS-style blue since the 2026 redesign (lime, the family's logo green, is an option). --acc fills, --acc-2 is the fill
      while pressed, --on-acc sits on a fill (dark ink, never white on lime), --acc-ink is the accent as
      words. The other accents are at "accents" below; lib/accent.ts holds the list. */
-  --acc: #a3e635;
-  --acc-2: #84cc16;
-  --on-acc: #0c0e12;
-  --acc-ink: #a3e635;
+  --acc: #0a72e8;
+  --acc-2: #0057b8;
+  --on-acc: #ffffff;
+  --acc-ink: #4da3ff;
   --acc-soft: color-mix(in srgb, var(--acc) 16%, transparent);
   --acc-line: color-mix(in srgb, var(--acc) 38%, transparent);
 
@@ -61,6 +61,9 @@
   /* floating things (popovers, the chart tooltip, the toast) sit one material step above a card */
   --surface-raised: #2c2c2e;
   --raised-line: rgba(255, 255, 255, 0.08);
+  /* iOS 26 materials of the redesign: the grey fill of a pressed or chosen control, and the glass of the tab bar */
+  --fill: rgba(118, 118, 128, 0.24);
+  --glass: rgba(44, 44, 48, 0.6); --glass-line: rgba(255, 255, 255, 0.14); --glass-hi: rgba(255, 255, 255, 0.18);
   /* one press per tier, as openGym 1.4.5: rows fill, controls scale, cards scale a little */
   --press-fill: var(--surface-2);
   --press-scale: 0.97;
@@ -94,15 +97,16 @@
   --sep-op: rgba(60, 60, 67, 0.2);
   --surface-raised: #ffffff;
   --raised-line: rgba(60, 60, 67, 0.14);
+  --fill: rgba(118, 118, 128, 0.12);
+  --glass: rgba(255, 255, 255, 0.62); --glass-line: rgba(0, 0, 0, 0.07); --glass-hi: rgba(255, 255, 255, 0.95);
   --red-t: #d70015; --orange-t: #b25000; --green-t: #1f7a36; --blue-t: #0062cc; --yellow-t: #8a6100; --grey-t: #6c6c70;
   --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500;
   --yellow: #ffcc00; --teal: #30b0c7; --indigo: #5856d6; --purple: #af52de;
-  /* lime on white: a deeper lime fills shapes, a deeper one still carries words (4.5:1 on the page and on its own tint),
-     and the ink on a fill stays dark */
-  --acc: #65a30d;
-  --acc-2: #4d7c0f;
-  --on-acc: #0c0e12;
-  --acc-ink: #44700d;
+  /* blue on white: a deeper blue carries words (4.5:1 on the page and on its own tint), white ink on the fill */
+  --acc: #0064d2;
+  --acc-2: #004fa6;
+  --on-acc: #ffffff;
+  --acc-ink: #0058b8;
   --protein: #e11d48;
   --carbs: #2563eb;
   --fat: #0d9488;
@@ -117,10 +121,11 @@
     --label: #000000; --label-2: rgba(60, 60, 67, 0.75); --label-3: rgba(60, 60, 67, 0.3); --label-4: rgba(60, 60, 67, 0.16); --label-dim: rgba(60, 60, 67, 0.75);
     --sep: rgba(60, 60, 67, 0.29); --sep-op: rgba(60, 60, 67, 0.2);
     --surface-raised: #ffffff; --raised-line: rgba(60, 60, 67, 0.14);
+    --fill: rgba(118, 118, 128, 0.12); --glass: rgba(255, 255, 255, 0.62); --glass-line: rgba(0, 0, 0, 0.07); --glass-hi: rgba(255, 255, 255, 0.95);
     --green: #34c759; --blue: #007aff; --red: #ff3b30; --orange: #ff9500; --yellow: #ffcc00;
     --red-t: #d70015; --orange-t: #b25000; --green-t: #1f7a36; --blue-t: #0062cc; --yellow-t: #8a6100; --grey-t: #6c6c70;
     --protein: #e11d48; --carbs: #2563eb; --fat: #0d9488;
-    --acc: #65a30d; --acc-2: #4d7c0f; --on-acc: #0c0e12; --acc-ink: #44700d;
+    --acc: #0064d2; --acc-2: #004fa6; --on-acc: #ffffff; --acc-ink: #0058b8;
     --rc-pearl: #4a4440; --rc-coral: #e2533f; --rc-amber: #c98700; --rc-lime: #6c9f12; --rc-jade: #119a6c;
     --rc-sky: #2d7fe0; --rc-violet: #7656e0; --rc-rose: #d4508c; --rc-slate: #5d6675; --rc-cherry: #d70015; --rc-tangerine: #c93400; --rc-lemon: #a28300; --rc-leaf: #248a3d; --rc-aqua: #0071a4; --rc-cobalt: #0040dd; --rc-grape: #8944ab; --rc-fuchsia: #d30f55;
     color-scheme: light;
@@ -144,6 +149,7 @@
 }
 
 /* accents:start (generated from src/lib/accent.ts accentCss(); tests/unit/accent.test.ts keeps them in step) */
+:root[data-accent="lime"] { --acc: #a3e635; --acc-2: #84cc16; --on-acc: #0c0e12; --acc-ink: #a3e635; }
 :root[data-accent="green"] { --acc: #30d158; --acc-2: #248a3d; --on-acc: #000000; --acc-ink: #30d158; }
 :root[data-accent="sky"] { --acc: #0a84ff; --acc-2: #0060df; --on-acc: #000000; --acc-ink: #2c95ff; }
 :root[data-accent="orange"] { --acc: #ff9f0a; --acc-2: #c76b00; --on-acc: #000000; --acc-ink: #ff9f0a; }
@@ -152,6 +158,7 @@
 :root[data-accent="red"] { --acc: #ff453a; --acc-2: #d70015; --on-acc: #000000; --acc-ink: #ff584e; }
 :root[data-accent="teal"] { --acc: #40c8e0; --acc-2: #0071a4; --on-acc: #000000; --acc-ink: #40c8e0; }
 :root[data-accent="gold"] { --acc: #ffd60a; --acc-2: #b25000; --on-acc: #000000; --acc-ink: #ffd60a; }
+:root[data-theme="light"][data-accent="lime"] { --acc: #65a30d; --acc-2: #4d7c0f; --on-acc: #0c0e12; --acc-ink: #44700d; }
 :root[data-theme="light"][data-accent="green"] { --acc: #34c759; --acc-2: #248a3d; --on-acc: #000000; --acc-ink: #187533; }
 :root[data-theme="light"][data-accent="sky"] { --acc: #0062cc; --acc-2: #004a99; --on-acc: #ffffff; --acc-ink: #005cc0; }
 :root[data-theme="light"][data-accent="orange"] { --acc: #ff9500; --acc-2: #c76b00; --on-acc: #000000; --acc-ink: #a14f00; }
@@ -161,6 +168,7 @@
 :root[data-theme="light"][data-accent="teal"] { --acc: #30b0c7; --acc-2: #0071a4; --on-acc: #000000; --acc-ink: #006c9d; }
 :root[data-theme="light"][data-accent="gold"] { --acc: #ffcc00; --acc-2: #e0b400; --on-acc: #000000; --acc-ink: #8f5e00; }
 @media (prefers-color-scheme: light) {
+  :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="lime"] { --acc: #65a30d; --acc-2: #4d7c0f; --on-acc: #0c0e12; --acc-ink: #44700d; }
   :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="green"] { --acc: #34c759; --acc-2: #248a3d; --on-acc: #000000; --acc-ink: #187533; }
   :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="sky"] { --acc: #0062cc; --acc-2: #004a99; --on-acc: #ffffff; --acc-ink: #005cc0; }
   :root:not([data-theme="dark"]):not([data-theme="light"])[data-accent="orange"] { --acc: #ff9500; --acc-2: #c76b00; --on-acc: #000000; --acc-ink: #a14f00; }
@@ -240,14 +248,14 @@ body {
 /* ============================================================ components ==
    Class vocabulary shared with openGym, so the two apps read as one family. */
 
-.app { padding: calc(var(--sat) + 8px) 16px calc(96px + var(--sab)); max-width: 640px; margin: 0 auto; }
+.app { padding: calc(var(--sat) + 8px) 16px calc(112px + var(--sab)); max-width: 640px; margin: 0 auto; }
 /* ========================================================== page stack ==
    components/PageStack.tsx: one .page per route, padded like .app. Pushes slide in from the side
    over the old page (a kept copy, drifting left in the shade), backs slide the old page off over
    the one they return to, like openGym's settings and the iPhone. The copies live in
    .page-layers, fixed, inert, and gone once the real page is in place. */
 .app.app-stack { padding: 0; max-width: none; }
-.app-stack > .page, .page-layer > .page { padding: calc(var(--sat) + 8px) 16px calc(96px + var(--sab)); max-width: 640px; margin: 0 auto; }
+.app-stack > .page, .page-layer > .page { padding: calc(var(--sat) + 8px) 16px calc(112px + var(--sab)); max-width: 640px; margin: 0 auto; }
 .app-stack > .page.vfade { animation: viewfade var(--med) var(--ease); }
 @keyframes viewpush { from { transform: translateX(100%); } to { transform: none; } }
 @keyframes viewpop { from { transform: translateX(-28%); opacity: .7; } to { transform: none; opacity: 1; } }
@@ -332,9 +340,9 @@ body {
 .btn.sm { padding: 8px 14px; width: auto; font-size: 0.9375rem; border-radius: var(--r-sm); gap: 5px; }
 .btn.sm .icn { font-size: 1rem; }
 .btn.xs { padding: 5px 10px; width: auto; font-size: 0.8125rem; border-radius: 7px; gap: 4px; }
-.btn:disabled { opacity: 0.32; pointer-events: none; }
+.btn:disabled { opacity: 0.5; pointer-events: none; }
 /* a faded green button reads as "still loading": disabled primary goes plain grey instead */
-.btn.primary:disabled { opacity: 1; background: var(--surface-3); color: var(--label-3); }
+.btn.primary:disabled { opacity: 1; background: var(--surface-3); color: var(--label-2); }
 
 .iconbtn { width: 36px; height: 36px; border-radius: 50%; flex: none; background: var(--surface); color: var(--label); display: flex; align-items: center; justify-content: center; font-size: 1.125rem; transition: background var(--fast), transform var(--fast); position: relative; cursor: pointer; }
 .iconbtn::before { content: ''; position: absolute; inset: -6px; }
@@ -390,19 +398,20 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 @keyframes sheetup { from { transform: translateY(100%); } to { transform: none; } }
 @keyframes fadein { from { opacity: 0; } to { opacity: 1; } }
 
-#tabbar { position: fixed; inset-inline: 0; bottom: 0; z-index: 50; display: flex; justify-content: space-around; align-items: flex-end; padding: 7px 6px calc(6px + var(--sab)); background: color-mix(in srgb, var(--bg-el) 94%, transparent); -webkit-backdrop-filter: saturate(180%) blur(10px); backdrop-filter: saturate(180%) blur(10px); border-top: 0.5px solid var(--sep-op); }
-:root[data-theme="light"] #tabbar { background: rgba(249, 249, 251, 0.94); }
-#tabbar > * { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 0.625rem; font-weight: 500; letter-spacing: 0.005em; padding-top: 3px; transition: color var(--fast); max-width: 120px; }
-#tabbar > * { color: var(--grey-t); }
-#tabbar .icn { font-size: 1.5625rem; stroke-width: 1.8; color: var(--grey); }
-#tabbar .on { color: var(--acc-ink); }
-#tabbar .on .icn { stroke-width: 2; color: inherit; opacity: 1; }
-/* the centre button as openGym's Start: a bigger disc that stands out of the bar, with a glow */
-#tabbar .tab-add { margin-top: -24px; }
-#tabbar .tab-add .add-dot { width: 52px; height: 52px; border-radius: 50%; background: var(--acc); color: var(--on-acc); display: flex; align-items: center; justify-content: center; box-shadow: 0 6px 18px -4px color-mix(in srgb, var(--acc) 55%, transparent); transition: transform var(--fast) var(--ease); }
-#tabbar .tab-add:active .add-dot { transform: scale(0.93); }
-#tabbar .tab-add .add-dot .icn { color: var(--on-acc); opacity: 1; stroke-width: 2.2; font-size: 1.625rem; }
-#tabbar .tab-add > span:last-child { color: var(--acc-ink); font-weight: 600; }
+/* Tab bar (2026 redesign): a round tinted "log food" button at the left and the five tabs in a floating
+   glass bar beside it, as the iOS 26 apps. Both float above the page; the page keeps room for them. */
+#tabbar { position: fixed; inset-inline: 0; bottom: 0; z-index: 50; display: flex; align-items: center; gap: 10px; padding: 0 14px calc(10px + var(--sab)); pointer-events: none; }
+#tabbar > * { pointer-events: auto; }
+.glass { background: var(--glass); -webkit-backdrop-filter: blur(22px) saturate(180%); backdrop-filter: blur(22px) saturate(180%); border: 0.5px solid var(--glass-line); box-shadow: 0 8px 28px rgba(0, 0, 0, 0.16), inset 0 1px 0 var(--glass-hi); }
+#tabbar .tab-fab { flex: none; width: 62px; height: 62px; border-radius: 50%; background: var(--acc); color: var(--on-acc); display: flex; align-items: center; justify-content: center; border-color: transparent; box-shadow: 0 8px 24px -6px color-mix(in srgb, var(--acc) 70%, transparent), inset 0 1px 0 rgba(255, 255, 255, 0.35); transition: transform var(--fast) var(--ease); }
+#tabbar .tab-fab:active { transform: scale(0.93); }
+#tabbar .tab-fab .icn { font-size: 1.75rem; stroke-width: 2.4; color: var(--on-acc); }
+#tabbar .tab-pill { flex: 1; min-width: 0; height: 62px; border-radius: 31px; display: flex; align-items: center; padding: 0 4px; }
+#tabbar .tab-pill > a { flex: 1; min-width: 0; height: 54px; border-radius: 27px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: 0.625rem; font-weight: 600; color: var(--label); transition: background var(--fast), color var(--fast); }
+#tabbar .tab-pill > a > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+#tabbar .tab-pill .icn { font-size: 1.375rem; stroke-width: 1.8; }
+#tabbar .tab-pill .on { color: var(--acc-ink); background: var(--fill); }
+#tabbar .tab-pill .on .icn { stroke-width: 2.1; }
 
 /* the toast, as openGym draws it: frosted, as wide as its text, a rounded box rather than a pill
    once it wraps; with an action it takes taps and carries a × at the start and the action at the end */
@@ -979,7 +988,7 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .tip { background: var(--surface); box-shadow: inset 0 0 0 0.5px var(--sep-op); }
 
 /* Wide screens: the tab bar's items sit over the 640 px column instead of spreading across the window */
-@media (min-width: 700px) { #tabbar { padding-inline: calc((100% - 640px) / 2); } }
+@media (min-width: 700px) { #tabbar { padding-inline: calc((100% - 560px) / 2); } }
 
 /* "How your numbers are calculated": the rule, then the same rule with your numbers */
 .how-f { font-size: 0.9375rem; line-height: 1.42; }
@@ -1025,3 +1034,96 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .nt-warn { color: var(--orange-t); }
 .lrow.tap:disabled { opacity: 0.4; pointer-events: none; }
 .acct .lrow-s { overflow-wrap: anywhere; }
+
+/* ============================================================================
+   Calendar home (2026 redesign): large title and avatar, the month with a set of rings per day, the
+   chosen day's card and its meals as an inset grouped list.
+   ========================================================================== */
+.home-hdr { display: flex; align-items: center; justify-content: space-between; padding: 44px 0 0; }
+.home-hdr h1 { font-size: 2.125rem; line-height: 1.2; font-weight: 700; letter-spacing: 0.01em; margin: 0; }
+.avatar { width: 34px; height: 34px; border-radius: 50%; background: var(--grey); color: #ffffff; display: flex; align-items: center; justify-content: center; font-size: 0.9375rem; font-weight: 600; }
+.home-month { display: flex; align-items: center; justify-content: space-between; margin: 10px -10px 2px 0; }
+.home-month h2 { font-size: 1.25rem; font-weight: 600; margin: 0; }
+.home-arrows { display: flex; color: var(--acc-ink); }
+.home-arrows .iconbtn { background: none; color: var(--acc-ink); width: 44px; height: 44px; }
+.home-arrows .iconbtn:disabled { color: var(--label-3); }
+.home-grid { margin: 0 -8px; touch-action: pan-y; }
+.home-wk { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); }
+.home-wd { text-align: center; font-size: 0.8125rem; font-weight: 600; color: var(--label-2); padding: 4px 0 6px; }
+.home-day { display: flex; flex-direction: column; align-items: center; gap: 3px; height: 64px; padding-top: 2px; }
+.home-n { width: 28px; height: 28px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 1rem; font-variant-numeric: tabular-nums; }
+.home-day.out .home-n { color: var(--label-3); }
+.home-day.future svg, .home-day.out svg { opacity: 0.45; }
+.home-day.today .home-n { color: var(--red-t); font-weight: 600; }
+.home-day.sel .home-n { background: var(--label); color: var(--bg); font-weight: 600; }
+.home-day.sel.today .home-n { background: var(--red); color: #ffffff; }
+.home-sum { display: block; margin-top: 14px; padding: 14px 14px 14px 16px; }
+.home-sum-t { display: flex; align-items: center; justify-content: space-between; font-size: 1.0625rem; font-weight: 600; }
+.home-sum-t .icn { color: var(--label-3); font-size: 1rem; }
+.home-sum-b { display: flex; align-items: center; gap: 18px; margin-top: 12px; }
+.home-stats { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.home-stat-l { font-size: 0.8125rem; font-weight: 600; }
+.home-stat-v { font-size: 1.25rem; line-height: 1.5rem; font-weight: 600; font-variant-numeric: tabular-nums; }
+.home-stat-v span { font-size: 0.875rem; font-weight: 400; color: var(--label-2); }
+.home-sum-foot { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: 14px; padding-top: 12px; border-top: 0.5px solid var(--sep); font-size: 0.8125rem; color: var(--label-2); }
+.home-sum-foot b { display: block; font-size: 0.9375rem; font-weight: 600; color: var(--label); margin-top: 2px; font-variant-numeric: tabular-nums; }
+.home-empty { margin: 8px 0 0; font-size: 0.9375rem; color: var(--label-2); }
+.home-meals { margin-top: 10px; padding: 0; overflow: hidden; }
+.home-meal { display: flex; align-items: center; gap: 10px; width: 100%; padding: 10px 14px 10px 16px; text-align: start; position: relative; }
+.home-meal + .home-meal::before { content: ""; position: absolute; top: 0; inset-inline: 16px 0; border-top: 0.5px solid var(--sep); }
+.home-meal-m { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.home-meal-top { display: flex; justify-content: space-between; gap: 8px; }
+.home-meal-top b { font-size: 1.0625rem; font-weight: 600; }
+.home-meal-k { font-size: 0.9375rem; color: var(--label-2); font-variant-numeric: tabular-nums; }
+.home-meal-n { font-size: 0.9375rem; color: var(--label-2); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.home-meal-n.empty { color: var(--acc-ink); }
+.home-meal .home-chev { color: var(--label-3); font-size: 0.875rem; }
+.home-meal .home-meal-add { color: var(--acc-ink); font-size: 1.375rem; }
+
+/* ---- Record sheet: an iOS bar (Cancel · title · Add), the picked foods, search, lists ---- */
+.sheet-bar { display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; gap: 8px; margin: -4px 0 12px; }
+.sheet-bar-t { display: flex; flex-direction: column; align-items: center; text-align: center; font-weight: 600; font-size: 1.0625rem; letter-spacing: -0.02em; line-height: 1.2; min-width: 0; }
+.sheet-bar-s { font-size: 0.75rem; font-weight: 400; color: var(--label-2); margin-top: 2px; }
+.sheet-bar-b { justify-self: start; color: var(--acc-ink); font-size: 1.0625rem; padding: 6px 0; min-height: 44px; }
+.sheet-bar-b:last-child { justify-self: end; }
+.sheet-bar-b.strong { font-weight: 600; }
+.sheet-bar-b:disabled { color: var(--label-3); }
+.rs-item { gap: 10px; }
+.rs-rm { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-size: 0.75rem; }
+.rs-item > .lrow-m { background: none; padding: 0; }
+.rs-step { flex: none; display: inline-flex; background: var(--fill); border-radius: 9px; overflow: hidden; }
+.rs-step button { width: 38px; height: 30px; display: grid; place-items: center; color: var(--label); font-size: 0.875rem; }
+.rs-step button + button { border-inline-start: 0.5px solid var(--sep); }
+.rs-search { display: flex; gap: 8px; align-items: center; margin-top: 16px; }
+.rs-search-f { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; background: var(--fill); border-radius: 11px; padding: 0 10px; height: 40px; color: var(--label-2); }
+.rs-search-f input { flex: 1; min-width: 0; background: none; border: 0; outline: 0; color: var(--label); font-size: 1.0625rem; }
+.rs-search-f input::placeholder { color: var(--label-3); }
+.rs-search-b { flex: none; width: 40px; height: 40px; border-radius: 11px; background: var(--fill); color: var(--acc-ink); display: grid; place-items: center; font-size: 1.125rem; }
+.rs-ai { display: flex; align-items: center; gap: 8px; width: 100%; margin-top: 10px; padding: 11px 14px; border-radius: var(--r-card); background: color-mix(in srgb, var(--purple) 14%, transparent); color: var(--purple); font-weight: 500; text-align: start; }
+.rs-foot { position: sticky; bottom: calc(-20px - var(--sab)); margin: 16px -18px calc(-20px - var(--sab)); padding: 10px 18px calc(12px + var(--sab)); display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--glass); -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); border-top: 0.5px solid var(--glass-line); z-index: 3; }
+.rs-foot-t { font-weight: 600; }
+.sheet-foot.two { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
+
+/* ---- Nutrients tab: three counts on top ---- */
+.nutr-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+.nutr-counts > div { background: var(--bg-el); border-radius: var(--r-card); padding: 10px 12px; font-size: 0.8125rem; color: var(--label-2); }
+:root[data-theme="light"] .nutr-counts > div { background: var(--surface, #fff); }
+.nutr-counts b { display: block; font-size: 1.5rem; font-weight: 700; color: var(--c); letter-spacing: -0.02em; }
+
+/* ---- Stats: pinned tiles like Health's summary ---- */
+.stat-pins { display: grid; gap: 10px; }
+.stat-pin { display: grid; grid-template-columns: 1fr 96px; grid-template-rows: auto auto; gap: 4px 12px; background: var(--surface); border-radius: var(--r-card); padding: 12px 14px; color: var(--label); }
+.stat-pin-h { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-weight: 600; font-size: 0.9375rem; }
+.stat-pin-h > :last-child { margin-inline-start: auto; color: var(--label-3); font-size: 0.8125rem; }
+.stat-pin-v { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; align-self: end; }
+.stat-pin-v small { font-size: 0.9375rem; font-weight: 500; color: var(--label-2); }
+.stat-spark { width: 96px; height: 34px; align-self: end; }
+.nav-text { color: var(--acc-ink); font-size: 1.0625rem; padding: 6px 2px; }
+
+/* ---- Supplements: today's progress and check circles ---- */
+.supp-prog { display: grid; grid-template-columns: 1fr auto; gap: 8px 12px; align-items: center; background: var(--surface); border-radius: var(--r-card); padding: 12px 14px; margin-bottom: 4px; }
+.supp-prog > span:first-child { font-weight: 600; }
+.supp-prog b { font-size: 1.25rem; }
+.supp-prog .bar { grid-column: 1 / -1; }
+.supp-check { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--label-3); display: grid; place-items: center; color: #fff; font-size: 0.8125rem; margin-inline-end: 10px; }
+.supp-check.on { background: var(--green); border-color: var(--green); }

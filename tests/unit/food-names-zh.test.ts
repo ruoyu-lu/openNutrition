@@ -7,8 +7,9 @@ import { localName } from '@/i18n/locales'
 import { servingLabel, unitName, unitOptions } from '@/components/units'
 import { zhPortion } from '@/components/units.zh'
 import { catLabel } from '@/lib/client/categories'
-import { CAT_ZH } from '@/lib/client/categories.zh'
+import { CAT_ZH, categoryZh } from '@/lib/client/categories.zh'
 import { foodName } from '@/lib/client/foodName'
+import type { Serving } from '@/lib/nutrients/calc'
 import { loadTranslations, translateFood, translatePortion } from '@/modules/foods/translations'
 
 const zh = translator('zh-Hans')
@@ -23,7 +24,7 @@ function tables() {
 describe('catalogue names in Chinese', () => {
   it('finds a food by source and id, and a USDA food also by its English name (new FNDDS ids)', () => {
     const t = tables()
-    const f = { source: 'usda', sourceId: '1', name: 'Chicken, breast, boneless, skinless, raw', names: {}, servings: [] }
+    const f: { source: string; sourceId: string; name: string; names: Partial<Record<string, string>>; servings: Serving[] } = { source: 'usda', sourceId: '1', name: 'Chicken, breast, boneless, skinless, raw', names: {}, servings: [] }
     expect(translateFood(f, t).names['zh-Hans']).toBe('鸡胸肉，去骨去皮，生')
     expect(translateFood({ ...f, source: 'swiss', sourceId: 'g123', name: 'Apfel, roh' }, t).names['zh-Hans']).toBe('苹果，生')
     expect(translateFood({ ...f, source: 'off', name: 'Chicken, breast, boneless, skinless, raw' }, t)).toEqual({ ...f, source: 'off' })
@@ -40,7 +41,7 @@ describe('catalogue names in Chinese', () => {
     expect(translatePortion('1 1/2 cup, chopped', t)).toBe('1 1/2 杯（切碎）')
     expect(translatePortion('Quantity not specified', t)).toBe('未注明份量')
     expect(translatePortion('1 slice', t)).toBeUndefined()
-    const f = translateFood({ source: 'usda', sourceId: '9', name: 'y', servings: [{ id: 'p1', label: '1 reference serving', quantity: 100, unit: 'g' as const }] }, t)
+    const f = translateFood({ source: 'usda', sourceId: '9', name: 'y', servings: [{ id: 'p1', label: '1 reference serving', quantity: 100, unit: 'g' }] as Serving[] }, t)
     expect(f.servings[0].names?.['zh-Hans']).toBe('1 参考份量')
   })
   it('shows the Chinese name and portion, and the original elsewhere', () => {
@@ -81,5 +82,9 @@ describe('categories in Chinese', () => {
     expect(catLabel(zh, 'Vegetables and Vegetable Products')).toBe('蔬菜')
     expect(catLabel(translator('en'), 'Breakfast Cereals')).toBe('Breakfast Cereals')
     for (const v of Object.values(CAT_ZH)) expect(v).toMatch(/\p{Script=Han}/u)
+    expect(catLabel(zh, 'Gemüse/Gemüse frisch')).toBe('蔬菜/新鲜蔬菜')
+    expect(categoryZh('Gerichte/Sonstige salzige/rezente Gerichte')).toBe('菜肴/其他咸味菜肴')
+    expect(categoryZh('Früchte/Fruchtsäfte;Alkoholfreie Getränke/Frucht- und Gemüsesäfte')).toBe('水果/果汁；无酒精饮品/果蔬汁')
+    expect(categoryZh('Unbekannt/Etwas')).toBeUndefined()
   })
 })

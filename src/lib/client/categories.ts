@@ -1,5 +1,5 @@
 import type { MessageKey, T } from '@/i18n'
-import { CAT_ZH } from './categories.zh'
+import { categoryZh } from './categories.zh'
 
 /** USDA food groups (the catalogue stores them in English) and their names in every language */
 export const CAT_KEY: Record<string, string> = {
@@ -31,5 +31,5 @@ export const CAT_KEY: Record<string, string> = {
 export const catLabel = (t: T, c: string) => {
   if (CAT_KEY[c]) return t(`foods.cat.${CAT_KEY[c]}` as MessageKey)
   const locale = t('meta.locale')
-  return (locale === 'zh-Hans' || locale === 'zh-Hant' ? CAT_ZH[c] : undefined) ?? c
+  return (locale === 'zh-Hans' || locale === 'zh-Hant' ? categoryZh(c) : undefined) ?? c
 }

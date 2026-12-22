@@ -1894,6 +1894,20 @@ const es: Record<MessageKey, string> = {
   "supp.unitList": "cápsula,comprimido,perla,cacito,g,ml,gominola",
   "about.code": "Código fuente",
   "about.images": "imágenes",
+  "supp.asNeeded": "Medicamentos (según necesidad)",
+  "supp.takenTimes": "tomado {n} veces",
+  "supp.notTaken": "no tomado",
+  "supp.undone": "Se quitó una toma de {name}",
+  "supp.undoOne": "Deshacer una toma de {name}",
+  "supp.logOne": "Registrar una toma de {name}",
+  "supp.logShort": "Registrar",
+  "supp.asNeededHint": "Toca Registrar cada vez que tomes una; Deshacer quita la última. Aquí van los productos sin horario.",
+  "supp.noTimesHint": "Sin horario, va a Medicamentos (según necesidad) y registras cada toma.",
+  "stats.avg": "Media",
+  "stats.max": "Máximo",
+  "stats.min": "Mínimo",
+  "stats.change": "Cambio en el periodo",
+  "stats.dailyShare": "{g} al día · {pct}",
 }
 
 export default es

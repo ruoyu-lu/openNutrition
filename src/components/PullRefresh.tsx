@@ -19,7 +19,7 @@ export function PullRefresh() {
   useEffect(() => {
     const down = (e: TouchEvent) => {
       const t = e.target as HTMLElement | null
-      if (window.scrollY > 0 || e.touches.length !== 1 || t?.closest('.sheet, .scrim, input, textarea, select, [data-noswipe]')) return
+      if (window.scrollY > 0 || e.touches.length !== 1 || t?.closest('.sheet, .scrim, .in-modal, input, textarea, select, [data-noswipe]')) return
       start.current = { y: e.touches[0].clientY, x: e.touches[0].clientX, on: false }
     }
     const move = (e: TouchEvent) => {

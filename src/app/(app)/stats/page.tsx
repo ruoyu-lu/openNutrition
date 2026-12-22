@@ -142,6 +142,49 @@ export default function StatsPage() {
     return m ? `${monthName(Number(m[2]) - 1)} ${m[1]}` : p
   }
 
+  // under a card's own page: the period in three numbers (average, highest, lowest), then its goal,
+  // and for weight how far it moved; only days with a value count, so a gap does not read as a zero
+  const summaryRows = (id: StatsCard): [string, string][] => {
+    const three = (vals: number[], show: (v: number) => string): [string, string][] => {
+      if (!vals.length) return []
+      const avg = vals.reduce((a, b) => a + b, 0) / vals.length
+      return [[t('stats.avg'), show(avg)], [t('stats.max'), show(Math.max(...vals))], [t('stats.min'), show(Math.min(...vals))]]
+    }
+    if (id === 'calories') {
+      const r = three(energyDays.map((d) => d.food.energy!), (v) => fmt.energy(v))
+      return r.length && lastTargets?.energy ? [...r, [t('insights.target'), fmt.energy(lastTargets.energy)]] : r
+    }
+    if (id === 'weight') {
+      const r = three(weights.map((w) => w.weightKg), (v) => `${fmt.num(fmt.weightValue(v), 1)} ${fmt.weightUnit}`)
+      if (!r.length) return r
+      if (data?.weightGoal?.kg) r.push([t('insights.target'), `${fmt.num(fmt.weightValue(data.weightGoal.kg), 1)} ${fmt.weightUnit}`])
+      if (wDelta !== null) r.push([t('stats.change'), `${wDelta > 0 ? '+' : ''}${fmt.num(fmt.weightValue(wDelta), 1)} ${fmt.weightUnit}`])
+      return r
+    }
+    if (id === 'drinks') {
+      const unit = drinkMetric === 'water' ? fmt.litreUnit : drinkMetric === 'alcohol' ? fmt.gramUnit : 'mg'
+      const r = three(drinkPts.map((p) => p.y), (v) => `${fmt.num(v, drinkMetric === 'water' ? 1 : 0)} ${unit}`)
+      if (r.length && drinkMetric === 'water' && lastTargets?.water) r.push([t('insights.target'), `${fmt.num(lastTargets.water / 1000, 1)} ${unit}`])
+      return r
+    }
+    if (id === 'micros') return three(microPts.map((p) => p.y), (v) => fmt.nutrient(micro, v))
+    if (id === 'supplements') return suppSel ? three(suppPts.map((p) => p.y), (v) => `${fmt.num(v)} ${suppSel.unit}`) : []
+    if (id === 'macros') {
+      // each macro as a daily average and its share of the calories it brings (4/4/9 kcal per gram)
+      const kcal = { protein: 4, carbohydrate: 4, fat: 9 } as const
+      const avgOf = (c: keyof typeof kcal) => {
+        const ds = logged.filter((d) => d.food[c] !== undefined)
+        return ds.length ? ds.reduce((a, d) => a + d.food[c]!, 0) / ds.length : null
+      }
+      const g = { protein: avgOf('protein'), carbohydrate: avgOf('carbohydrate'), fat: avgOf('fat') }
+      const total = (Object.keys(kcal) as (keyof typeof kcal)[]).reduce((a, c) => a + (g[c] ?? 0) * kcal[c], 0)
+      return (Object.keys(kcal) as (keyof typeof kcal)[]).flatMap((c): [string, string][] =>
+        g[c] === null ? [] : [[t(`nutrient.${c}` as MessageKey), t('stats.dailyShare', { g: fmt.grams(g[c]!), pct: total ? fmt.pct(((g[c]! * kcal[c]) / total) * 100) : '–' })]],
+      )
+    }
+    return []
+  }
+
   return (
     <>
       {focus ? (
@@ -312,7 +355,7 @@ export default function StatsPage() {
           </Fragment>
         )
         // one card on its own page, with the period above it when it has one
-        if (focus) return <>{STATS_RANGED.includes(focus) && picker}{cards[focus]}</>
+        if (focus) return <>{STATS_RANGED.includes(focus) && picker}{cards[focus]}{ranged && <Summary rows={summaryRows(focus)} />}</>
         // pinned: the cards with one number and a curve, as Health's summary tiles
         const lastW = weights[weights.length - 1]
         const waterDays = logged.filter((d) => d.water > 0)
@@ -386,6 +429,20 @@ export default function StatsPage() {
 }
 
 /** A small curve under a pinned number: the shape of the period, no axes. */
+function Summary({ rows }: { rows: [string, string][] }) {
+  if (!rows.length) return null
+  return (
+    <section className="sect-b mt-3 stat-sum">
+      {rows.map(([k, v]) => (
+        <div key={k} className="lrow">
+          <span className="lrow-m"><span className="lrow-t">{k}</span></span>
+          <span className="lrow-v tabular-nums">{v}</span>
+        </div>
+      ))}
+    </section>
+  )
+}
+
 function Spark({ values, color }: { values: number[]; color: string }) {
   if (values.length < 2) return <span className="stat-spark" />
   const lo = Math.min(...values)

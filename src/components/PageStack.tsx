@@ -11,7 +11,7 @@
 // Copies are inert and hidden from assistive tech; only the real page is ever interactive.
 import { usePathname } from 'next/navigation'
 import { useEffect, useLayoutEffect, useRef, type ReactNode } from 'react'
-import { backPath, historyTracker, pageMotion, snaps, type NavKind } from '@/lib/client/pageStack'
+import { backPath, historyTracker, inModal, pageMotion, snaps, type Motion, type NavKind } from '@/lib/client/pageStack'
 import { installEdgeSwipeBack, SETTLE_MS } from '@/lib/client/edgeSwipeBack'
 import { haptic } from '@/lib/client/haptics'
 
@@ -22,7 +22,7 @@ const COVER_MAX_MS = 3000
 let host: HTMLElement | null = null
 let shownPath: string | null = null
 let cover: { el: HTMLElement; path: string; since: number } | null = null
-let pending: { path: string; y: number; animate: boolean } | null = null
+let pending: { path: string; y: number; animate: boolean; motion?: Motion } | null = null
 
 const reduced = () => {
   try {
@@ -87,7 +87,7 @@ function restore(y: number) {
 }
 
 /** A slow back (the page is not rendered yet): show the page it returns to at once, from its copy. */
-function showCover(to: string, y: number, animate: boolean) {
+function showCover(to: string, y: number, animate: boolean, motion: Motion = 'pop') {
   if (cover && cover.path === to) return
   dropCover()
   const el = layer(to, 'cover')
@@ -103,8 +103,8 @@ function showCover(to: string, y: number, animate: boolean) {
   }, COVER_MAX_MS)
   const page = document.querySelector<HTMLElement>('.app-stack > .page')
   if (!animate || !page) return
-  el.classList.add('slide-in')
-  const leaving = layer(shownPath ?? '', 'leaving', freeze(page), window.scrollY)
+  if (motion !== 'dismiss') el.classList.add('slide-in')
+  const leaving = layer(shownPath ?? '', motion === 'dismiss' ? 'leaving down' : 'leaving', freeze(page), window.scrollY)
   if (leaving) window.setTimeout(() => leaving.remove(), POP_MS + 20)
 }
 
@@ -112,12 +112,13 @@ function arrive(el: HTMLElement, path: string, from: string | null, kind: NavKin
   if (pending && pending.path === path) {
     // a back: to where it was left. Under a cover nothing moves; else the old page (its copy,
     // kept a moment ago) slides off and this one comes in from the left.
-    const { y, animate } = pending
+    const { y, animate, motion } = pending
     const covered = !!cover
     restore(y)
     if (covered || !animate || !from) return
-    el.classList.add('vpop')
-    const leaving = layer(from, 'leaving')
+    const down = motion === 'dismiss'
+    if (!down) el.classList.add('vpop')
+    const leaving = layer(from, down ? 'leaving down' : 'leaving')
     window.setTimeout(() => {
       el.classList.remove('vpop')
       leaving?.remove()
@@ -126,6 +127,22 @@ function arrive(el: HTMLElement, path: string, from: string | null, kind: NavKin
   }
   if (cover) dropCover()
   const motion = reduced() ? 'fade' : pageMotion(from, path, kind)
+  if (motion === 'present' && from) {
+    // up from the bottom over the page it came from, which stays put in the shade
+    el.classList.add('vpresent')
+    const under = layer(from, 'under behind')
+    window.setTimeout(() => {
+      el.classList.remove('vpresent')
+      under?.remove()
+    }, PUSH_MS + 40)
+    return
+  }
+  if (motion === 'dismiss') {
+    // a push out of Settings (a link to another tab's page): the sheet still goes down
+    const leaving = from ? layer(from, 'leaving down') : null
+    if (leaving) window.setTimeout(() => leaving.remove(), POP_MS + 20)
+    return
+  }
   if (motion === 'push' && from) {
     el.classList.add('vpush')
     const under = layer(from, 'under drift')
@@ -159,7 +176,7 @@ function PageFrame({ path, children }: { path: string; children: ReactNode }) {
     }
   }, [path])
   return (
-    <div ref={ref} className="page" data-path={path}>
+    <div ref={ref} className={inModal(path) ? 'page in-modal' : 'page'} data-path={path}>
       <div className="page-in">{children}</div>
     </div>
   )
@@ -183,12 +200,13 @@ export function PageStack({ children }: { children: ReactNode }) {
       if (pending?.path === to) return // the edge swipe landing: its copy covers already
       const y = t.scrollAt(idx) ?? snaps.get(to)?.y ?? 0
       // the slide is for going back; Forward only gets the cover
-      const animate = idx < prev && !reduced() && !t.uaTransition() && pageMotion(shownPath, to, 'pop') === 'pop'
-      pending = { path: to, y, animate }
+      const motion = pageMotion(shownPath, to, 'pop')
+      const animate = idx < prev && !reduced() && !t.uaTransition() && (motion === 'pop' || motion === 'dismiss')
+      pending = { path: to, y, animate, motion }
       // Next often has the page ready in this same task; only if it is still on its way does the copy
       // stand in for it
       frame(() => {
-        if (pending?.path === to && shownPath !== to) showCover(to, y, animate)
+        if (pending?.path === to && shownPath !== to) showCover(to, y, animate, motion)
       })
     })
     const offSwipe = installEdgeSwipeBack(window, {

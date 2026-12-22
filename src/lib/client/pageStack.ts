@@ -59,8 +59,15 @@ export function stepsToRoot(idx: number, pathAt: (i: number) => string | undefin
 }
 
 /** How a page arrives: slid in from the side like an iPhone push, slid back for a pop, else a fade. */
-export function pageMotion(from: string | null, to: string, kind: NavKind): 'push' | 'pop' | 'fade' {
+/** Settings is presented like an iPhone sheet: it rises over the page it was opened from and
+ *  goes back down on Done (or a swipe down); inside it, pages push sideways as usual. */
+export const inModal = (p: string | null) => !!p && (p === '/settings' || p.startsWith('/settings/'))
+
+export type Motion = 'push' | 'pop' | 'fade' | 'present' | 'dismiss'
+export function pageMotion(from: string | null, to: string, kind: NavKind): Motion {
   if (!from || from === to || kind === 'load' || kind === 'replace') return 'fade'
+  if (!inModal(from) && inModal(to)) return kind === 'push' ? 'present' : 'fade'
+  if (inModal(from) && !inModal(to)) return 'dismiss'
   if (kind === 'push') return isRoot(to) ? 'fade' : 'push'
   // a pop back out of a page that is not a tab root (Settings → Today, Nutrients → Stats)
   return isRoot(from) && isRoot(to) ? 'fade' : 'pop'

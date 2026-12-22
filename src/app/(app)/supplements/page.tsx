@@ -125,6 +125,22 @@ export default function SupplementsPage() {
     }
   }
   const items = stack.data?.items ?? []
+  // as needed: in the stack with no times (a painkiller, an allergy tablet): taken when it is taken,
+  // counted per day, one tap to log, one to take back (the design's "Medicine (as needed)")
+  const asNeeded = items.filter((i) => !i.schedule?.times.length && i.active)
+  const planned = items.filter((i) => !asNeeded.includes(i))
+  const takenOn = (i: StackItem) => (history.data?.items ?? []).filter((h) => h.supplementId === i.supplementId && h.date === date && !h.scheduledTime)
+  async function undoLast(i: StackItem) {
+    const last = takenOn(i).sort((a, b) => b.takenAt.localeCompare(a.takenAt))[0]
+    if (!last) return
+    try {
+      await api(`/api/v1/intakes/${last.id}`, { method: 'DELETE' })
+      invalidate('/api/v1/stack', '/api/v1/diary/', '/api/v1/intakes', '/api/v1/analytics/')
+      toast(t('supp.undone', { name: i.supplement.name }))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    }
+  }
   const due = items.filter((i) => i.today.doses.length)
   const openItem = (i: StackItem, mode: 'log' | 'manage' = 'manage') => setOpen({ supplement: i.supplement, item: i, mode })
 
@@ -182,9 +198,9 @@ export default function SupplementsPage() {
         </Empty>
       )}
       {items.length > 0 && <Tip id="swipe-supp" icon="pill">{t('tip.swipeSupp')}</Tip>}
-      {items.length > 0 && (
+      {planned.length > 0 && (
         <section className="sect-b mb-3" data-tour="supp-stack">
-          {items.map((i, idx) => (
+          {planned.map((i, idx) => (
             <SwipeRow key={i.id} peek={idx === 0 ? 'supp' : undefined} onCopy={() => take(i, i.today.doses.find((d) => !d.taken)?.time ?? null, i.schedule?.servings ?? 1)} copyIcon="check" copyLabel={t('supp.take')} onDelete={() => removeFromStack(i)} deleteIcon="minus" deleteLabel={t('supp.removeShort')}>
             <button className="lrow tap" onClick={() => openItem(i)}>
               <span className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
@@ -202,7 +218,30 @@ export default function SupplementsPage() {
         </section>
       )}
 
-      {items.some((i) => i.schedule?.times.length) && <ReminderRow />}
+      {asNeeded.length > 0 && (
+        <>
+          <div className="sec-t"><span>{t('supp.asNeeded')}</span></div>
+          <section className="sect-b" aria-label={t('supp.asNeeded')}>
+            {asNeeded.map((i) => {
+              const n = takenOn(i).length
+              return (
+                <div key={i.id} className="lrow">
+                  <button className="lrow-i" style={{ '--tint': CAT_TINT[i.supplement.category] ?? 'var(--green)' } as React.CSSProperties} onClick={() => openItem(i)} aria-label={i.supplement.name}><Icon name="pill" /></button>
+                  <button className="lrow-m text-start" onClick={() => openItem(i)}>
+                    <span className="lrow-t clamp2">{i.supplement.name}</span>
+                    <span className="lrow-s truncate">{i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)} · {n ? t('supp.takenTimes', { n }) : t('supp.notTaken')}</span>
+                  </button>
+                  {n > 0 && <button className="btn plain xs" onClick={() => void undoLast(i)} aria-label={t('supp.undoOne', { name: i.supplement.name })}>{t('common.undo')}</button>}
+                  <button className="btn tinted xs" onClick={() => void take(i, null, i.schedule?.servings ?? 1)} aria-label={t('supp.logOne', { name: i.supplement.name })}>{t('supp.logShort')}</button>
+                </div>
+              )
+            })}
+          </section>
+          <p className="small muted px-4 mt-2 mb-3">{t('supp.asNeededHint')}</p>
+        </>
+      )}
+
+      {planned.length > 0 && <ReminderRow />}
 
       <div className="sec-t"><span>{t('supp.history')}</span><span>{fmt.date(addDays(date, -13), { day: 'numeric', month: 'short' })} – {fmt.date(date, { day: 'numeric', month: 'short' })}</span></div>
       {history.data && !history.data.items.length && <p className="small muted px-1">{t('supp.noHistory')}</p>}
@@ -451,6 +490,7 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
               <button className="iconbtn" onClick={() => newTime && !times.includes(newTime) && setTimes((x) => [...x, newTime])} aria-label={t('common.add')}><Icon name="plus" /></button>
             </span>
           </div>
+          {times.length === 0 && <p className="small muted -mt-1 mb-3">{t('supp.noTimesHint')}</p>}
           <div className="lbl">{t('supp.days')}</div>
           <div className="flex flex-wrap gap-1.5 mb-3">
             <button className={'chip' + (days.length === 0 ? ' on' : '')} onClick={() => setDays([])}>{t('supp.everyDay')}</button>

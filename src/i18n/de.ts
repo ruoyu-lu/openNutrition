@@ -1894,6 +1894,20 @@ const de: Record<MessageKey, string> = {
   "supp.unitList": "Kapsel,Tablette,Weichkapsel,Messlöffel,g,ml,Gummi",
   "about.code": "Quellcode",
   "about.images": "Bilder",
+  "supp.asNeeded": "Medikamente (bei Bedarf)",
+  "supp.takenTimes": "{n}× genommen",
+  "supp.notTaken": "nicht genommen",
+  "supp.undone": "Eine Dosis {name} entfernt",
+  "supp.undoOne": "Eine Dosis {name} rückgängig",
+  "supp.logOne": "Dosis {name} eintragen",
+  "supp.logShort": "Eintragen",
+  "supp.asNeededHint": "Tippe bei jeder Einnahme auf Eintragen; Rückgängig entfernt die letzte. Hier stehen Mittel ohne feste Zeiten.",
+  "supp.noTimesHint": "Ohne Zeiten landet es unter Medikamente (bei Bedarf) und du trägst jede Dosis selbst ein.",
+  "stats.avg": "Durchschnitt",
+  "stats.max": "Höchster Wert",
+  "stats.min": "Niedrigster Wert",
+  "stats.change": "Veränderung im Zeitraum",
+  "stats.dailyShare": "{g} pro Tag · {pct}",
 }
 
 export default de

@@ -1894,6 +1894,20 @@ const fr: Record<MessageKey, string> = {
   "supp.unitList": "gélule,comprimé,capsule molle,dose,g,ml,gomme",
   "about.code": "Code source",
   "about.images": "images",
+  "supp.asNeeded": "Médicaments (au besoin)",
+  "supp.takenTimes": "pris {n} fois",
+  "supp.notTaken": "pas pris",
+  "supp.undone": "Une prise de {name} retirée",
+  "supp.undoOne": "Annuler une prise de {name}",
+  "supp.logOne": "Noter une prise de {name}",
+  "supp.logShort": "Noter",
+  "supp.asNeededHint": "Touchez Noter à chaque prise ; Annuler retire la dernière. Les produits sans horaire apparaissent ici.",
+  "supp.noTimesHint": "Sans horaire, il va dans Médicaments (au besoin) et vous notez chaque prise.",
+  "stats.avg": "Moyenne",
+  "stats.max": "Maximum",
+  "stats.min": "Minimum",
+  "stats.change": "Évolution sur la période",
+  "stats.dailyShare": "{g} par jour · {pct}",
 }
 
 export default fr

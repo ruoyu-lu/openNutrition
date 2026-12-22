@@ -1901,6 +1901,20 @@ const zh: Record<MessageKey, string> = {
   "supp.unitList": "粒,片,软胶囊,勺,克,毫升,软糖",
   "about.code": "源代码",
   "about.images": "图片",
+  "supp.asNeeded": "药（按需）",
+  "supp.takenTimes": "服用 {n} 次",
+  "supp.notTaken": "没有服用",
+  "supp.undone": "已撤销一次 {name}",
+  "supp.undoOne": "撤销一次 {name}",
+  "supp.logOne": "记录一次 {name}",
+  "supp.logShort": "记录",
+  "supp.asNeededHint": "每吃一次点一下“记录”，“撤销”去掉最近一次。没有设定时间的补剂和药都放在这里。",
+  "supp.noTimesHint": "不设时间的话，会放进“药（按需）”，每次吃了自己点记录。",
+  "stats.avg": "平均",
+  "stats.max": "最高",
+  "stats.min": "最低",
+  "stats.change": "这段时间变化",
+  "stats.dailyShare": "日均 {g} · {pct}",
 }
 
 export default zh

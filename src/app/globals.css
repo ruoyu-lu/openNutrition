@@ -285,6 +285,20 @@ body {
 @keyframes shadeout { from { opacity: .35; } to { opacity: 0; } }
 .page-layer.leaving { z-index: 46; box-shadow: 0 0 28px rgba(0, 0, 0, .28); animation: leaveright .34s var(--ease) forwards; }
 @keyframes leaveright { to { transform: translateX(100%); } }
+/* Settings rises like an iPhone sheet over the page it was opened from, and goes back down */
+.app-stack > .page.vpresent { animation: sheetup .44s cubic-bezier(.32, .72, 0, 1); position: relative; z-index: 1; will-change: transform; }
+.app-stack > .page.vpresent::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none; background: var(--bg);
+  top: -200px; bottom: -100vh; left: calc(50% - 50vw); right: calc(50% - 50vw);
+  border-radius: 12px; box-shadow: 0 -6px 28px rgba(0, 0, 0, .22);
+}
+.page-layer.under.behind { visibility: visible; }
+.page-layer.behind::after { content: ''; position: absolute; inset: 0; background: #000; opacity: 0; animation: shadein .44s var(--ease) forwards; }
+.page-layer.leaving.down { box-shadow: 0 -6px 28px rgba(0, 0, 0, .22); animation: leavedown .36s var(--ease) forwards; }
+@keyframes leavedown { from { transform: translateY(var(--drag-y, 0px)); } to { transform: translateY(100%); } }
+/* pulled down from the top of Settings: the shade under it lifts as it goes */
+.app-stack > .page.in-modal.dragging { transition: none; box-shadow: 0 -6px 28px rgba(0, 0, 0, .22); background: var(--bg); }
+.app-stack > .page.in-modal.settle { transition: transform .3s var(--ease); }
 .edge-back-shade { position: fixed; inset: 0; background: #000; opacity: .35; pointer-events: none; z-index: 0; }
 
 /* .fb-search's status-bar fill extends sat+4 above the search. Anything that can sit in that band

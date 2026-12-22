@@ -1893,6 +1893,20 @@ const en = {
   "supp.unitList": "capsule,tablet,softgel,scoop,g,ml,gummy",
   "about.code": "Source code",
   "about.images": "images",
+  "supp.asNeeded": "Medicine (as needed)",
+  "supp.takenTimes": "taken {n}×",
+  "supp.notTaken": "not taken",
+  "supp.undone": "Removed one dose of {name}",
+  "supp.undoOne": "Undo one dose of {name}",
+  "supp.logOne": "Log a dose of {name}",
+  "supp.logShort": "Log",
+  "supp.asNeededHint": "Tap Log each time you take one; Undo takes back the last one. Items with no set times show here.",
+  "supp.noTimesHint": "With no times set, this goes under Medicine (as needed) and you log each dose yourself.",
+  "stats.avg": "Average",
+  "stats.max": "Highest",
+  "stats.min": "Lowest",
+  "stats.change": "Change in this period",
+  "stats.dailyShare": "{g} a day · {pct}",
 } as const
 
 export type MessageKey = keyof typeof en

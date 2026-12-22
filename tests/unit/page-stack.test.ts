@@ -53,6 +53,12 @@ function fakeWindow(start = '/') {
 describe('page motion', () => {
   it('pushes into a deeper page, pops back out, fades between tabs and on load', () => {
     expect(pageMotion('/settings', '/settings/targets', 'push')).toBe('push')
+    // Settings is a sheet: up from the page it was opened from, down on the way out
+    expect(pageMotion('/', '/settings', 'push')).toBe('present')
+    expect(pageMotion('/stats', '/settings', 'push')).toBe('present')
+    expect(pageMotion('/settings', '/', 'pop')).toBe('dismiss')
+    expect(pageMotion('/settings/targets', '/settings', 'pop')).toBe('pop')
+    expect(pageMotion('/settings/look', '/foods', 'push')).toBe('dismiss')
     expect(pageMotion('/stats', '/checkin', 'push')).toBe('push')
     expect(pageMotion('/checkin', '/stats', 'pop')).toBe('pop')
     expect(pageMotion('/', '/day', 'push')).toBe('push')

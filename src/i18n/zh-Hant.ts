@@ -1873,6 +1873,20 @@ const zhHant: Record<MessageKey, string> = {
   "supp.unitList": "粒,片,軟膠囊,匙,克,毫升,軟糖",
   "about.code": "原始碼",
   "about.images": "圖片",
+  "supp.asNeeded": "藥（按需）",
+  "supp.takenTimes": "服用 {n} 次",
+  "supp.notTaken": "沒有服用",
+  "supp.undone": "已撤銷一次 {name}",
+  "supp.undoOne": "撤銷一次 {name}",
+  "supp.logOne": "記錄一次 {name}",
+  "supp.logShort": "記錄",
+  "supp.asNeededHint": "每吃一次點一下「記錄」，「撤銷」去掉最近一次。沒有設定時間的補劑和藥都放在這裡。",
+  "supp.noTimesHint": "不設時間的話，會放進「藥（按需）」，每次吃了自己點記錄。",
+  "stats.avg": "平均",
+  "stats.max": "最高",
+  "stats.min": "最低",
+  "stats.change": "這段時間變化",
+  "stats.dailyShare": "日均 {g} · {pct}",
 }
 
 export default zhHant

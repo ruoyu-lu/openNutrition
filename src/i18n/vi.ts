@@ -1891,6 +1891,20 @@ const vi: Record<MessageKey, string> = {
   "supp.unitList": "viên nang,viên nén,viên nang mềm,muỗng,g,ml,kẹo dẻo",
   "about.code": "Mã nguồn",
   "about.images": "hình ảnh",
+  "supp.asNeeded": "Thuốc (khi cần)",
+  "supp.takenTimes": "đã uống {n} lần",
+  "supp.notTaken": "chưa uống",
+  "supp.undone": "Đã bỏ một lần {name}",
+  "supp.undoOne": "Hoàn tác một lần {name}",
+  "supp.logOne": "Ghi một lần {name}",
+  "supp.logShort": "Ghi",
+  "supp.asNeededHint": "Chạm Ghi mỗi lần uống; Hoàn tác bỏ lần gần nhất. Các mục không có giờ cố định nằm ở đây.",
+  "supp.noTimesHint": "Không đặt giờ thì mục này vào Thuốc (khi cần) và bạn tự ghi mỗi lần.",
+  "stats.avg": "Trung bình",
+  "stats.max": "Cao nhất",
+  "stats.min": "Thấp nhất",
+  "stats.change": "Thay đổi trong giai đoạn",
+  "stats.dailyShare": "{g} mỗi ngày · {pct}",
 }
 
 export default vi

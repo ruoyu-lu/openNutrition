@@ -1894,6 +1894,20 @@ const pt: Record<MessageKey, string> = {
   "supp.unitList": "cápsula,comprimido,cápsula mole,medida,g,ml,goma",
   "about.code": "Código-fonte",
   "about.images": "imagens",
+  "supp.asNeeded": "Medicamentos (quando necessário)",
+  "supp.takenTimes": "tomado {n} vezes",
+  "supp.notTaken": "não tomado",
+  "supp.undone": "Uma dose de {name} removida",
+  "supp.undoOne": "Desfazer uma dose de {name}",
+  "supp.logOne": "Registrar uma dose de {name}",
+  "supp.logShort": "Registrar",
+  "supp.asNeededHint": "Toque em Registrar a cada dose; Desfazer remove a última. Itens sem horário aparecem aqui.",
+  "supp.noTimesHint": "Sem horário, vai para Medicamentos (quando necessário) e você registra cada dose.",
+  "stats.avg": "Média",
+  "stats.max": "Máximo",
+  "stats.min": "Mínimo",
+  "stats.change": "Variação no período",
+  "stats.dailyShare": "{g} por dia · {pct}",
 }
 
 export default pt

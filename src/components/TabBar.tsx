@@ -6,7 +6,7 @@ import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import Icon from './Icon'
 import { useApp } from './AppProvider'
-import { historyTracker, originTab, stepsToRoot, tabOf } from '@/lib/client/pageStack'
+import { historyTracker, inModal, originTab, stepsToRoot, tabOf } from '@/lib/client/pageStack'
 import { openRecord } from '@/lib/client/record'
 import { addDays, localISO, PLAN_DAYS } from '@/lib/client/format'
 
@@ -52,6 +52,8 @@ export function TabBar() {
       <span>{label}</span>
     </Link>
   )
+  // Settings is a sheet over the app: it covers the tab bar, as on the iPhone
+  if (inModal(path)) return null
   return (
     <div id="tabbar">
       <button type="button" className="tab-fab glass" data-tour="tab-add" onClick={() => openRecord({ date: shownDay(path) })} aria-haspopup="dialog" aria-label={t('tab.record')}>

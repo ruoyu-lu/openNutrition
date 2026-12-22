@@ -1894,6 +1894,20 @@ const it: Record<MessageKey, string> = {
   "supp.unitList": "capsula,compressa,perla,misurino,g,ml,caramella gommosa",
   "about.code": "Codice sorgente",
   "about.images": "immagini",
+  "supp.asNeeded": "Farmaci (al bisogno)",
+  "supp.takenTimes": "preso {n} volte",
+  "supp.notTaken": "non preso",
+  "supp.undone": "Rimossa una dose di {name}",
+  "supp.undoOne": "Annulla una dose di {name}",
+  "supp.logOne": "Registra una dose di {name}",
+  "supp.logShort": "Registra",
+  "supp.asNeededHint": "Tocca Registra ogni volta; Annulla toglie l'ultima. Qui ci sono i prodotti senza orari.",
+  "supp.noTimesHint": "Senza orari va in Farmaci (al bisogno) e registri tu ogni dose.",
+  "stats.avg": "Media",
+  "stats.max": "Massimo",
+  "stats.min": "Minimo",
+  "stats.change": "Variazione nel periodo",
+  "stats.dailyShare": "{g} al giorno · {pct}",
 }
 
 export default it

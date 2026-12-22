@@ -13,7 +13,7 @@ import { TutorialsPage } from './Tutorials'
 import { IS_LOCAL } from '@/lib/client/local'
 import { saveFromApi } from '@/lib/client/saveFile'
 import { PhoneBackup } from './PhoneBackup'
-import { LookPage, NotificationsPage, TodaySettingsPage, StatsSettingsPage } from './personal'
+import { LookPage, NotificationsPage, StatsSettingsPage } from './personal'
 import { usePatchMe } from './usePatchMe'
 import { PlanPage } from './plan'
 import { countryCodes } from '@/lib/offCountry'
@@ -41,8 +41,7 @@ export const PAGES = {
   plan: { title: 'mplan.title', icon: 'calendar', tint: 'var(--green)', parent: 'meals' },
   general: { title: 'settings.general', icon: 'globe', tint: 'var(--teal)' },
   look: { title: 'look.title', icon: 'moon', tint: 'var(--indigo)' },
-  // a page under Look & Today: its back button goes there, and the settings root does not list it
-  today: { title: 'today.custom.title', icon: 'house', tint: 'var(--orange)', parent: 'look' },
+  // a page under Appearance: its back button goes there, and the settings root does not list it
   stats: { title: 'stats.custom.title', icon: 'chartLine', tint: 'var(--teal)', parent: 'look' },
   photos: { title: 'settings.ai', icon: 'sparkles', tint: 'var(--purple)' },
   data: { title: 'settings.data', icon: 'lock', tint: 'var(--blue)' },
@@ -73,8 +72,6 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <GeneralPage />
     case 'look':
       return <LookPage />
-    case 'today':
-      return <TodaySettingsPage />
     case 'stats':
       return <StatsSettingsPage />
     case 'notifications':

@@ -4,11 +4,13 @@
 // here, filled with what is in it; the day card opens the whole day (/day).
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useRef } from 'react'
+import { useEffect, useRef } from 'react'
+import { quickWater } from '@/components/DrinkSheet'
 import { ActivityRings, ringProgress } from '@/components/ActivityRings'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
-import { Skeleton } from '@/components/ui'
+import { Skeleton, toast } from '@/components/ui'
+import { UpdateCard } from '@/components/UpdateCard'
 import { useApi } from '@/lib/client/api'
 import { addDays, dayHref, localISO, PLAN_DAYS, relDay } from '@/lib/client/format'
 import { openRecord } from '@/lib/client/record'
@@ -50,6 +52,19 @@ export default function CalendarHome() {
   const byDate = new Map((rings.data?.days ?? []).map((d) => [d.date, d]))
   const conf = userRings(user)
   const locale = intlLocale(user.locale)
+
+  // the home-screen shortcut "Glass of water" opens /?water=250: log it once, then drop the query
+  const shortcutMl = Number(params.get('water')) || 0
+  const shortcutDone = useRef(false)
+  useEffect(() => {
+    if (!shortcutMl || shortcutMl > 2000 || shortcutDone.current) return
+    shortcutDone.current = true
+    window.history.replaceState(null, '', '/')
+    quickWater(shortcutMl, localISO(), t).then(
+      () => toast(t('drinks.logged', { ml: fmt.volume(shortcutMl), name: t('drinks.kind.water') })),
+      (e: Error) => toast(e.message, true),
+    )
+  }, [shortcutMl, t, fmt])
 
   // the choice lives in the URL, changed in place: Back from a day lands on the same month and day
   const go = (d: string, m?: string) => window.history.replaceState(null, '', `/?${new URLSearchParams({ ...(d !== today ? { d } : {}), ...(m && m !== sel.slice(0, 7) ? { m } : {}) })}`.replace(/\?$/, ''))
@@ -113,6 +128,7 @@ export default function CalendarHome() {
       </div>
 
       <DayCard date={sel} today={today} />
+      <UpdateCard />
     </div>
   )
 }

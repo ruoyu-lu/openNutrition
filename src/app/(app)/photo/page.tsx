@@ -11,7 +11,8 @@ import { FoodPicker } from '@/components/FoodPicker'
 import Icon from '@/components/Icon'
 import { DatePill, ErrorBox, Header, NumberInput, Skeleton, toast, errorText } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
-import { homeHref, localISO, relDay } from '@/lib/client/format'
+import { goBack, homeHref, localISO, relDay } from '@/lib/client/format'
+import { dropParked, hasParked, openRecord, resumeRecord } from '@/lib/client/record'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Food } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
@@ -92,6 +93,13 @@ export default function PhotoPage() {
   const [date, setDate] = useState(params.get('date') ?? localISO())
   const [meal, setMeal] = useState(params.get('meal') ?? defaultMeal(user.settings.mealSlots))
   const status = useApi<AiStatus>('/api/v1/ai/status')
+  // opened from the log sheet: Back and "add by hand" return to that sheet, as it was
+  const fromRecord = params.get('from') === 'record'
+  const toSheet = () => {
+    goBack(router, homeHref(date))
+    if (fromRecord) resumeRecord({ date, meal })
+    else openRecord({ date, meal })
+  }
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState<ApiError | null>(null)
@@ -215,7 +223,11 @@ export default function PhotoPage() {
       invalidate('/api/v1/diary/', '/api/v1/analytics/', '/api/v1/foods/recent', '/api/v1/foods/frequent')
       toast(t('common.saved'))
       remember(null)
-      router.push(homeHref(date))
+      // logged: back where the camera was opened from; a sheet that still holds foods comes back too
+      if (fromRecord && hasParked()) return toSheet()
+      dropParked()
+      if (fromRecord) goBack(router, homeHref(date))
+      else router.push(homeHref(date))
     } catch (e) {
       toast(errorText(e, t), true)
     } finally {
@@ -232,11 +244,10 @@ export default function PhotoPage() {
   }
 
   const s = status.data
-  const manualHref = `/add?date=${date}&meal=${meal}`
 
   return (
     <>
-      <Header title={t('photo.title')} back={{ label: t('common.back'), to: '/' }} />
+      <Header title={t('photo.title')} back={{ label: fromRecord ? t('record.title') : t('common.back'), to: homeHref(date), onClick: fromRecord ? toSheet : undefined }} />
       {status.loading && <Skeleton h={120} />}
       {status.error && <ErrorBox error={status.error} onRetry={status.reload} t={t} stale={!!status.data} />}
       {s && !s.enabled && (
@@ -245,7 +256,7 @@ export default function PhotoPage() {
           <p className="small muted mb-3">{s.canConfigure ? t('photo.setupHint') : t('photo.disabledHint')}</p>
           <div className="grid gap-2">
             {s.canConfigure && <Link className="btn primary" href="/settings/photos#setup"><Icon name="sparkles" /> {t('photo.setup')}</Link>}
-            <Link className="btn tinted" href={manualHref}><Icon name="magnifier" /> {t('photo.fallback')}</Link>
+            <button className="btn tinted" onClick={toSheet}><Icon name="magnifier" /> {t('photo.fallback')}</button>
           </div>
         </div>
       )}
@@ -318,7 +329,7 @@ export default function PhotoPage() {
               <Icon name="warning" />
               <div>
                 {errorText(error, t)}
-                <div className="mt-1"><Link className="text-acc-ink hit" href={manualHref}>{t('photo.fallback')}</Link></div>
+                <div className="mt-1"><button className="text-acc-ink hit" onClick={toSheet}>{t('photo.fallback')}</button></div>
               </div>
             </div>
           )}
@@ -332,7 +343,7 @@ export default function PhotoPage() {
             <img src={preview} alt="" className="w-full rounded-[var(--r-card)] mb-3 max-h-56 object-cover" />
           )}
           <div className="banner" role="note"><Icon name="info" /><span>{t('photo.estimateWarning')}</span></div>
-          {!analysis.result?.isFood && <div className="card"><p className="mb-3">{t('photo.notFood')}</p><Link className="btn tinted" href={manualHref}>{t('photo.fallback')}</Link></div>}
+          {!analysis.result?.isFood && <div className="card"><p className="mb-3">{t('photo.notFood')}</p><button className="btn tinted" onClick={toSheet}>{t('photo.fallback')}</button></div>}
 
           {items.map((it) => (
             <section key={it.key} className="card" aria-label={it.label}>

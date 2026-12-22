@@ -1,0 +1,96 @@
+// Bottom sheets the iPhone way: they slide down as they close, the shade fading with them, however
+// they close (Cancel, Done, a tap on the shade, Escape, a saved form, the parent screen going away),
+// and Back (Android's back button or gesture, the browser's Back) closes the sheet on top instead
+// of leaving the screen under it.
+//
+// Closing: React takes a sheet's nodes out the moment it closes. They are put back for one last
+// slide (inert, out of reach of focus, taps and the edge swipe) and then removed for good.
+//
+// Back: an open sheet has a history entry of its own (the same address, `__sheet` in its state).
+// Back pops it and the sheet closes; a sheet closed any other way takes its entry back off. An entry
+// left behind (the sheet closed by a step that went to another screen) is stepped over.
+
+export const CLOSE_MS = 300
+
+const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
+
+/** The last slide of a sheet that has just closed: `sheet` and its shade, already out of the page. */
+export function slideOut(sheet: HTMLElement | null, scrim: HTMLElement | null) {
+  if (typeof document === 'undefined' || !sheet || sheet.isConnected || reduced()) return
+  const dragged = !!sheet.style.transform // swiped away: it is off the screen already
+  for (const el of [scrim, sheet]) {
+    if (!el) continue
+    el.removeAttribute('role')
+    el.removeAttribute('aria-modal')
+    el.setAttribute('aria-hidden', 'true')
+    el.setAttribute('inert', '')
+    el.classList.add('closing')
+    document.body.appendChild(el)
+  }
+  if (!dragged) sheet.classList.add('slide-down')
+  window.setTimeout(() => {
+    sheet.remove()
+    scrim?.remove()
+  }, dragged ? 120 : CLOSE_MS)
+}
+
+/* ---------- Back closes the sheet on top ---------- */
+
+type Entry = { id: string; close: () => void }
+const open: Entry[] = []
+// sheets just closed whose entry is about to go: a sheet mounted again at once (React runs effects
+// twice in development) keeps its entry instead
+const leaving = new Map<string, number>()
+let listening = false
+
+const stateId = (): string | null => {
+  const s = window.history.state as { __sheet?: unknown } | null
+  return typeof s?.__sheet === 'string' ? s.__sheet : null
+}
+
+function onPop() {
+  const here = stateId()
+  // every sheet above the entry we landed on closes (normally just the top one)
+  for (let i = open.length - 1; i >= 0; i--) {
+    if (open[i].id === here) break
+    const [e] = open.splice(i, 1)
+    e.close()
+  }
+  // an entry whose sheet is gone (it closed by leaving for another screen): step over it
+  if (here && !open.some((e) => e.id === here)) window.history.back()
+}
+
+/** A sheet opened: give it an entry, so Back closes it. Returns what to call when it closes. */
+export function sheetOpened(id: string, close: () => void): () => void {
+  if (typeof window === 'undefined') return () => {}
+  if (!listening) {
+    window.addEventListener('popstate', onPop)
+    listening = true
+  }
+  const entry = { id, close }
+  open.push(entry)
+  const again = leaving.get(id)
+  if (again !== undefined) {
+    window.clearTimeout(again)
+    leaving.delete(id)
+  } else {
+    try {
+      window.history.pushState({ ...(window.history.state ?? {}), __sheet: id }, '')
+    } catch {
+      // a sandboxed frame: Back just is not the way to close it
+    }
+  }
+  return () => {
+    const i = open.indexOf(entry)
+    if (i < 0) return // closed by Back: its entry is gone already
+    open.splice(i, 1)
+    // closed another way: its entry goes too, if it is still the one we are on
+    leaving.set(
+      id,
+      window.setTimeout(() => {
+        leaving.delete(id)
+        if (stateId() === id) window.history.back()
+      }, 0),
+    )
+  }
+}

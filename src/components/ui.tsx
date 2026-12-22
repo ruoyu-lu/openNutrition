@@ -5,6 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { goBack } from '@/lib/client/format'
 import { haptic } from '@/lib/client/haptics'
+import { sheetOpened, slideOut } from '@/lib/client/sheetMotion'
 import Icon from './Icon'
 import { ApiError } from '@/lib/client/api'
 import { TipQueue } from '@/lib/client/tips'
@@ -229,6 +230,7 @@ export function Sheet({ open, onClose, title, children, labelledBy, full, head }
   const ref = useRef<HTMLDivElement>(null)
   const scrimRef = useRef<HTMLDivElement>(null)
   const titleId = useId()
+  const sheetId = useId()
   const close = useRef(onClose)
   useEffect(() => {
     close.current = onClose
@@ -263,6 +265,8 @@ export function Sheet({ open, onClose, title, children, labelledBy, full, head }
       }
     }
     document.addEventListener('keydown', onKey)
+    // Back (Android's button, the browser's) closes this sheet, not the screen under it
+    const left = sheetOpened(sheetId, () => close.current())
     const prev = document.activeElement as HTMLElement | null
     if (!ref.current?.contains(document.activeElement)) ref.current?.focus({ preventScroll: true })
     document.body.style.overflow = 'hidden'
@@ -342,7 +346,12 @@ export function Sheet({ open, onClose, title, children, labelledBy, full, head }
     el?.addEventListener('touchmove', move, { passive: false })
     el?.addEventListener('touchend', end)
     el?.addEventListener('touchcancel', end)
+    // the nodes as they are: React takes them out on closing, the last slide puts them back a moment
+    const sheetEl = ref.current
+    const scrimEl = scrimRef.current
     return () => {
+      left()
+      queueMicrotask(() => slideOut(sheetEl, scrimEl))
       document.removeEventListener('keydown', onKey)
       vv?.removeEventListener('resize', fit)
       vv?.removeEventListener('scroll', fit)
@@ -353,7 +362,7 @@ export function Sheet({ open, onClose, title, children, labelledBy, full, head }
       document.body.style.overflow = ''
       prev?.focus?.({ preventScroll: true })
     }
-  }, [open])
+  }, [open, sheetId])
   if (!open || typeof document === 'undefined') return null
   return createPortal(
     <>

@@ -14,7 +14,7 @@ import { defaultMeal } from './AddSheet'
 import { Segmented, Sheet, Skeleton, toast, errorText } from './ui'
 import { portionFor, stepFor, unitOptions } from './units'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { closeRecord, useRecordRequest, type RecordRequest } from '@/lib/client/record'
+import { closeRecord, parkRecord, useRecordRequest, type RecordRequest } from '@/lib/client/record'
 import { bumpAmount, recordDiff } from '@/lib/client/recordDiff'
 import { addDays, localISO, relDay } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
@@ -53,7 +53,14 @@ function Record({ req }: { req: RecordRequest }) {
   const day = useApi<Day>(req.edit ? `/api/v1/diary/${date}` : null)
   // edit mode starts from what the meal holds, once the day has loaded
   const original = useMemo(() => (req.edit ? day.data?.meals.find((m) => m.id === req.meal)?.entries ?? null : []), [req.edit, req.meal, day.data])
-  const [items, setItems] = useState<Item[] | null>(null)
+  // back from the scanner or the camera: the list it was left with, and what the scanner found
+  const [items, setItems] = useState<Item[] | null>(() => {
+    const found = req.add as { food: SheetFood; sourceKind: string } | undefined
+    const back = (req.resume as Item[] | undefined) ?? null
+    if (!found) return back
+    const p = portionFor(found.food.basis, null, user.unitSystem === 'imperial')
+    return [...(back ?? []), { key: `n-scan-${Date.now()}`, food: found.food, amount: p.amount, unit: p.unit, sourceKind: found.sourceKind }]
+  })
   const list = items ?? original?.map(fromEntry) ?? null
   const set = (f: (l: Item[]) => Item[]) => setItems((s) => f(s ?? original?.map(fromEntry) ?? []))
   const [busy, setBusy] = useState(false)
@@ -125,7 +132,7 @@ function Record({ req }: { req: RecordRequest }) {
       {req.edit && !list ? (
         <div className="mt-4"><Skeleton h={56} /><Skeleton h={56} /></div>
       ) : (
-        <Body list={list ?? []} set={set} date={date} meal={meal} mealName={mealName} edit={!!req.edit} close={() => { setOpen(false); closeRecord() }} />
+        <Body list={list ?? []} set={set} date={date} meal={meal} mealName={mealName} edit={!!req.edit} close={() => { setOpen(false); closeRecord() }} park={() => parkRecord({ date, meal, edit: req.edit ? true : undefined, items: list ?? [] })} />
       )}
       {list && list.length > 0 && (
         <div className="rs-foot">
@@ -137,7 +144,7 @@ function Record({ req }: { req: RecordRequest }) {
   )
 }
 
-function Body({ list, set, date, meal, mealName, edit, close }: { list: Item[]; set: (f: (l: Item[]) => Item[]) => void; date: string; meal: string; mealName: string; edit: boolean; close: () => void }) {
+function Body({ list, set, date, meal, mealName, edit, close, park }: { list: Item[]; set: (f: (l: Item[]) => Item[]) => void; date: string; meal: string; mealName: string; edit: boolean; close: () => void; park: () => void }) {
   const { t, fmt, user } = useApp()
   const router = useRouter()
   const imperial = user.unitSystem === 'imperial'
@@ -173,9 +180,12 @@ function Body({ list, set, date, meal, mealName, edit, close }: { list: Item[]; 
       toast(errorText(e, t), true)
     }
   }
+  // the scanner and the camera are screens of their own: the sheet waits, with its list, and comes
+  // back when they are done (lib/client/record.ts)
   const go = (path: string) => {
+    park()
     close()
-    router.push(`${path}?date=${date}&meal=${meal}`)
+    router.push(`${path}?date=${date}&meal=${meal}&from=record`)
   }
 
   return (

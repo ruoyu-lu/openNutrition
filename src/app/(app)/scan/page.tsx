@@ -2,8 +2,8 @@
 // Barcode flow: scan or type -> local catalogue -> Open Food Facts (server side) -> log.
 // Missing products lead to name search or the contribution form.
 import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
-import { useCallback, useRef, useState } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import { defaultMeal } from '@/components/AddSheet'
 import { BarcodeScanner } from '@/components/BarcodeScanner'
@@ -11,7 +11,8 @@ import { FoodSheet, sheetFoodFromFood, type SheetFood } from '@/components/FoodS
 import Icon from '@/components/Icon'
 import { Header } from '@/components/ui'
 import { api, ApiError } from '@/lib/client/api'
-import { localISO } from '@/lib/client/format'
+import { goBack, homeHref, localISO } from '@/lib/client/format'
+import { openRecord, resumeRecord } from '@/lib/client/record'
 import { normalizeBarcode, type BarcodeFormat } from '@/lib/barcode'
 import type { Food, Supplement } from '@/lib/client/types'
 
@@ -28,6 +29,18 @@ export default function ScanPage() {
   const params = useSearchParams()
   const date = params.get('date') ?? localISO()
   const meal = params.get('meal') ?? defaultMeal(user.settings.mealSlots)
+  const router = useRouter()
+  // opened from the log sheet: a product found goes back into that sheet's list, and Back returns to it
+  const fromRecord = params.get('from') === 'record'
+  const toSheet = (add?: unknown) => {
+    goBack(router, homeHref(date))
+    resumeRecord({ date, meal }, add)
+  }
+  const toSearch = () => {
+    if (fromRecord) return toSheet()
+    router.replace(homeHref(date))
+    openRecord({ date, meal })
+  }
   const [state, setState] = useState<State>({ kind: 'idle' })
   const [manual, setManual] = useState('')
   const [sheetOpen, setSheetOpen] = useState(false)
@@ -37,6 +50,12 @@ export default function ScanPage() {
     setRearm((n) => n + 1)
   }
   const busy = useRef(false)
+  const fromRecordRef = useRef(fromRecord)
+  const toSheetRef = useRef(toSheet)
+  useEffect(() => {
+    fromRecordRef.current = fromRecord
+    toSheetRef.current = toSheet
+  })
 
   const lookup = useCallback(
     async (raw: string, format?: BarcodeFormat) => {
@@ -52,6 +71,10 @@ export default function ScanPage() {
         const r = await api<{ status: string; origin?: string; provider?: string | null; food: Food & { id: string | null } }>(`/api/v1/barcode/${encodeURIComponent(raw.replace(/\s/g, ''))}${q}`, { signal: ctrl.signal })
         const f = r.food
         const sheet = f.id ? sheetFoodFromFood(f as Food) : { ...sheetFoodFromFood({ ...f, id: '' } as Food), foodId: null }
+        if (fromRecordRef.current) {
+          toSheetRef.current({ food: sheet, sourceKind: 'barcode' })
+          return
+        }
         setState({ kind: 'found', food: sheet, origin: r.origin ?? 'provider', provider: r.provider ?? null, code: n.canonical })
         setSheetOpen(true)
       } catch (e) {
@@ -75,7 +98,7 @@ export default function ScanPage() {
 
   return (
     <>
-      <Header title={t('scan.title')} back={{ label: t('common.back'), to: '/' }} />
+      <Header title={t('scan.title')} back={{ label: fromRecord ? t('record.title') : t('common.back'), to: homeHref(date), onClick: fromRecord ? () => toSheet() : undefined }} />
       <BarcodeScanner onDetected={lookup} paused={paused} rearm={rearm} />
       <p className="small muted mb-4">{t('scan.permission')}</p>
 
@@ -126,7 +149,7 @@ export default function ScanPage() {
             )}
             <div className="grid gap-2">
               <Link className="btn tinted" href={`/contribute?barcode=${state.code}&date=${date}&meal=${meal}`}><Icon name="plusCircle" /> {t('add.contribute')}</Link>
-              <Link className="btn" href={`/add?date=${date}&meal=${meal}`}><Icon name="magnifier" /> {t('add.tab.search')}</Link>
+              <button className="btn" onClick={toSearch}><Icon name="magnifier" /> {t('add.tab.search')}</button>
               <div className="grid grid-cols-2 gap-2">
                 {state.errors.length > 0 && <button className="btn" onClick={() => lookup(state.code)}>{t('common.retry')}</button>}
                 <button className="btn" onClick={again}>{t('scan.again')}</button>

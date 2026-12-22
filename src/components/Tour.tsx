@@ -361,6 +361,8 @@ function Run({ flow, at }: { flow: Flow; at?: string | null }) {
   // The browser's back closes the tour (the tour's own moves replace, they never pop).
   useEffect(() => {
     const onPop = () => {
+      // a sheet closed by Back (lib/client/sheetMotion.ts) stays on the same screen: the tour goes on
+      if (window.location.pathname === pathRef.current) return
       if (flow === 'tour') markTourDone()
       closeTour()
     }

@@ -14,12 +14,7 @@ import { useHasPlugin } from '@/lib/client/native'
 import { allowNativeReminders, syncNativeReminders } from '@/lib/client/nativeReminders'
 import { ensurePush, pushSupported } from '@/lib/client/push'
 import type { StackItem, Targets, User } from '@/lib/client/types'
-import { TODAY_ALWAYS, TODAY_CARDS, isDefaultToday, moveCard, todayHidden, todayOrder, type TodayCard, type TodayId } from '@/lib/todayLayout'
 import type { MessageKey } from '@/i18n'
-import { MAX_MORE, MAX_TILES, OVERVIEW_TILES, cleanOverview, isDefaultOverview, isMoreCode, moreNutrients, moveItem, overviewTiles, type OverviewConf, type OverviewTile, isCompact } from '@/lib/overviewLayout'
-import { NUTRIENTS, type NutrientCode, type NutrientGroup } from '@/lib/nutrients/registry'
-import { nutrientIcon } from '@/lib/client/icons'
-import { userRings } from '@/lib/client/rings'
 import { SettingsLink } from './sections'
 import { usePatchMe } from './usePatchMe'
 import { STATS_CARDS, STATS_NAME, isDefaultStats, moveStatsCard, statsHidden, statsOrder, statsVisible, type StatsCard } from '@/lib/statsLayout'
@@ -31,10 +26,7 @@ export function LookPage() {
   const patch = usePatchMe()
   const themes = ['system', 'dark', 'light'] as const
   const accent = accentId(user.settings.accent)
-  const fasting = !!user.settings.fasting?.enabled
-  const listed = TODAY_CARDS.filter((id) => id !== 'fasting' || fasting)
-  const hidden = todayHidden(user.settings.today)
-  const shown = listed.filter((id) => !hidden.has(id)).length
+
   const statsShown = statsVisible(user.settings.stats).length
 
   function pickAccent(id: AccentId) {
@@ -78,8 +70,7 @@ export function LookPage() {
 
       <DisplaySection />
 
-      <Section tour="look-today">
-        <SettingsLink id="today" value={t('today.custom.count', { n: shown, of: listed.length })} />
+      <Section>
         <SettingsLink id="stats" value={t('today.custom.count', { n: statsShown, of: STATS_CARDS.length })} />
       </Section>
     </>
@@ -147,175 +138,6 @@ function DisplaySection() {
           ))}
         </div>
         <button type="button" className="btn primary" onClick={() => setOpen(false)}>{t('common.done')}</button>
-      </Sheet>
-    </>
-  )
-}
-
-// -------------------------------------------------------------------- today --
-
-/** Settings, Look & Today, Today screen: show, hide and order the cards of Today. Saved with every tap. */
-export function TodaySettingsPage() {
-  const { t, user } = useApp()
-  const patch = usePatchMe()
-  const og = useApi<{ linked: boolean }>('/api/v1/integration/opengym')
-  const [conf, setConf] = useState(user.settings.today ?? null)
-  const order = todayOrder(conf)
-  const hidden = todayHidden(conf)
-  // the fasting card only exists while the timer is on (Settings, Drinks): no row for a card that cannot show
-  const listed = order.filter((id) => id !== 'fasting' || !!user.settings.fasting?.enabled)
-  const name = (id: TodayId) => t(`today.custom.card.${id}` as MessageKey)
-
-  function save(next: { order: TodayCard[]; hidden: TodayId[] } | null) {
-    setConf(next)
-    return patch({ settings: { today: next } })
-  }
-  const move = (id: TodayCard, dir: -1 | 1) => void save({ order: moveCard(order, id, dir, listed), hidden: [...hidden] })
-  const show = (id: TodayId, on: boolean) => void save({ order, hidden: on ? [...hidden].filter((x) => x !== id) : [...hidden, id] })
-
-  return (
-    <>
-      <Section footer={t('today.custom.hint')}>
-        {listed.map((id, i) => {
-          const always = TODAY_ALWAYS.includes(id)
-          return (
-            <div key={id} className={'lrow td-row' + (hidden.has(id) ? ' off' : '')}>
-              <span className="lrow-m"><span className="lrow-t">{name(id)}</span>{always && <span className="lrow-s">{t('today.custom.always')}</span>}</span>
-              {/* one group, so on a narrow phone with large text the controls drop under the name together */}
-              <span className="td-ctl">
-                {!always && <Switch checked={!hidden.has(id)} onChange={(v) => show(id, v)} label={t('today.custom.show', { name: name(id) })} />}
-                <button type="button" className="iconbtn up" disabled={i === 0} onClick={() => move(id, -1)} aria-label={t('today.custom.up', { name: name(id) })}><Icon name="chevronDown" /></button>
-                <button type="button" className="iconbtn" disabled={i === listed.length - 1} onClick={() => move(id, 1)} aria-label={t('today.custom.down', { name: name(id) })}><Icon name="chevronDown" /></button>
-              </span>
-            </div>
-          )
-        })}
-      </Section>
-
-      <Section title={t('today.custom.also')}>
-        <div className="lrow">
-          <span className="lrow-i" style={{ '--tint': 'var(--rc-coral)' } as React.CSSProperties}><Icon name="drumstick" /></span>
-          <span className="lrow-m"><span className="lrow-t">{name('pmeals')}</span><span className="lrow-s">{t('today.custom.pmealsHint')}</span></span>
-          <Switch checked={!hidden.has('pmeals')} onChange={(v) => show('pmeals', v)} label={t('today.custom.show', { name: name('pmeals') })} />
-        </div>
-        {og.data?.linked && (
-          <div className="lrow">
-            <span className="lrow-i" style={{ '--tint': 'var(--grey)' } as React.CSSProperties}><Icon name="dumbbell" /></span>
-            <span className="lrow-m"><span className="lrow-t">{name('training')}</span><span className="lrow-s">{t('today.custom.trainingHint')}</span></span>
-            <Switch checked={!hidden.has('training')} onChange={(v) => show('training', v)} label={t('today.custom.show', { name: name('training') })} />
-          </div>
-        )}
-      </Section>
-
-      <OverviewSettings />
-
-      <Section>
-        <button type="button" className="lrow tap acc" disabled={isDefaultToday(conf)} onClick={() => void save(null).then(() => toast(t('today.custom.resetDone')))}>
-          <span className="lrow-i"><Icon name="undo" /></span>
-          <span className="lrow-t">{t('today.custom.reset')}</span>
-        </button>
-      </Section>
-    </>
-  )
-}
-
-// ----------------------------------------------------------------- overview --
-
-/** groups of the add sheet, in registry order (energy is the big number, never in the list) */
-const MORE_GROUPS: Exclude<NutrientGroup, 'energy'>[] = ['macro', 'carb', 'fat', 'mineral', 'vitamin', 'other']
-
-/**
- * On the Today screen page: extra tiles in the overview grid (fibre and water next to energy and
- * protein) and the "More nutrients" list, picked and ordered (#100). Saved with every tap.
- */
-function OverviewSettings() {
-  const { t, user } = useApp()
-  const patch = usePatchMe()
-  const [conf, setConf] = useState<OverviewConf | null>(() => cleanOverview(user.settings.overview))
-  const [adding, setAdding] = useState(false)
-  const rings = userRings(user).map((r) => r.metric as string)
-  const tiles = overviewTiles(conf)
-  const shownTiles = overviewTiles(conf, rings)
-  const more = moreNutrients(conf, user.settings.showMicronutrients)
-  const nName = (c: NutrientCode) => t(`nutrient.${c}` as MessageKey)
-  const tName = (id: OverviewTile) => (id === 'water' ? t('drinks.water') : id === 'supplements' ? t('tab.supplements') : nName(id))
-
-  function save(next: OverviewConf | null) {
-    const clean = cleanOverview(next)
-    setConf(clean)
-    return patch({ settings: { overview: clean } })
-  }
-  const setTile = (id: OverviewTile, on: boolean) => void save({ ...conf, tiles: on ? [...tiles, id] : tiles.filter((x) => x !== id), more: conf?.more })
-  const setMore = (list: NutrientCode[]) => void save({ ...conf, tiles, more: list })
-  const free = NUTRIENTS.filter((d) => isMoreCode(d.code) && !more.includes(d.code as NutrientCode))
-
-  return (
-    <>
-      <Section title={t('ovs.layout')} footer={t('ovs.compactHint')}>
-        <div className="lrow">
-          <span className="lrow-m"><span className="lrow-t">{t('ovs.compact')}</span></span>
-          <Switch checked={isCompact(conf)} onChange={(v) => void save({ ...conf, tiles, compact: v ? undefined : false })} label={t('ovs.compact')} />
-        </div>
-      </Section>
-      <Section title={t('ovs.tiles')} footer={t('ovs.tilesHint', { n: MAX_TILES })}>
-        {OVERVIEW_TILES.map((id) => {
-          const ring = rings.includes(id)
-          const on = ring || shownTiles.includes(id)
-          return (
-            <div key={id} className={'lrow td-row' + (on ? '' : ' off')}>
-              <span className="lrow-i" style={{ '--tint': 'var(--grey)' } as React.CSSProperties}><Icon name={nutrientIcon(id)} /></span>
-              <span className="lrow-m">
-                <span className="lrow-t">{tName(id)}</span>
-                {ring ? <span className="lrow-s">{t('ovs.inRings')}</span> : id === 'water' ? <span className="lrow-s">{t('ovs.waterHint')}</span> : null}
-              </span>
-              {!ring && <Switch checked={on} disabled={!on && tiles.length >= MAX_TILES} onChange={(v) => setTile(id, v)} label={t('today.custom.show', { name: tName(id) })} />}
-            </div>
-          )
-        })}
-      </Section>
-
-      <Section title={t('ovs.more')} footer={more.length ? t('ovs.moreHint') : t('ovs.empty')}>
-        {more.map((c, i) => (
-          <div key={c} className="lrow td-row">
-            <span className="lrow-m"><span className="lrow-t flex items-center gap-2"><Icon name={nutrientIcon(c)} className="dim" />{nName(c)}</span></span>
-            <span className="td-ctl">
-              <button type="button" className="iconbtn" onClick={() => setMore(more.filter((x) => x !== c))} aria-label={t('ovs.remove', { name: nName(c) })}><Icon name="xmark" /></button>
-              <button type="button" className="iconbtn up" disabled={i === 0} onClick={() => setMore(moveItem(more, c, -1))} aria-label={t('today.custom.up', { name: nName(c) })}><Icon name="chevronDown" /></button>
-              <button type="button" className="iconbtn" disabled={i === more.length - 1} onClick={() => setMore(moveItem(more, c, 1))} aria-label={t('today.custom.down', { name: nName(c) })}><Icon name="chevronDown" /></button>
-            </span>
-          </div>
-        ))}
-        <button type="button" className="lrow tap acc" disabled={more.length >= MAX_MORE || !free.length} onClick={() => setAdding(true)}>
-          <span className="lrow-i"><Icon name="plus" /></span>
-          <span className="lrow-t">{t('ovs.add')}</span>
-        </button>
-      </Section>
-
-      <Section>
-        <button type="button" className="lrow tap acc" disabled={isDefaultOverview(conf)} onClick={() => void save(null).then(() => toast(t('ovs.resetDone')))}>
-          <span className="lrow-i"><Icon name="undo" /></span>
-          <span className="lrow-t">{t('ovs.reset')}</span>
-        </button>
-      </Section>
-
-      {/* the sheet stays open: add a few in a row, Done when finished */}
-      <Sheet open={adding} onClose={() => setAdding(false)} title={t('ovs.add')}>
-        {!free.length && <p className="small muted mb-3">{t('ovs.allAdded')}</p>}
-        {MORE_GROUPS.map((g) => {
-          const list = free.filter((d) => d.group === g)
-          if (!list.length) return null
-          return (
-            <Section key={g} title={t(`ovs.group.${g}` as MessageKey)}>
-              {list.map((d) => (
-                <button key={d.code} type="button" className="lrow tap" disabled={more.length >= MAX_MORE} onClick={() => setMore([...more, d.code as NutrientCode])}>
-                  <span className="lrow-m"><span className="lrow-t flex items-center gap-2"><Icon name={nutrientIcon(d.code)} className="dim" />{nName(d.code as NutrientCode)}</span></span>
-                  <span className="text-acc-ink"><Icon name="plus" /></span>
-                </button>
-              ))}
-            </Section>
-          )
-        })}
-        <button type="button" className="btn primary" onClick={() => setAdding(false)}>{t('common.done')}</button>
       </Sheet>
     </>
   )

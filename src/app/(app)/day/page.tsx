@@ -25,7 +25,9 @@ import type { Day, Entry, StackItem, Targets, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import type { NutrientCode } from '@/lib/nutrients/registry'
 import { syncDayToHealth } from '@/lib/client/appleHealth'
-import { newPlanId, weekdayOf } from '@/lib/mealPlan'
+import { isLogged, newPlanId, plannedOn, weekdayOf, type MealPlanItem } from '@/lib/mealPlan'
+import { sessionKcal, usualStartMinutes } from '@/lib/training'
+import { FastingCard } from '@/components/FastingCard'
 import { usePatchMe } from '../settings/usePatchMe'
 import { useRouter } from 'next/navigation'
 
@@ -37,9 +39,11 @@ export default function DayPage() {
   const asked = params.get('date') ?? today
   const date = /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= addDays(today, PLAN_DAYS) ? asked : today
   const day = useApi<Day>(`/api/v1/diary/${date}`)
-  const targets = useApi<{ current: Targets | null }>(`/api/v1/me/targets?date=${date}`)
+  const targets = useApi<{ current: Targets | null; day?: DayKind }>(`/api/v1/me/targets?date=${date}`)
   const stack = useApi<{ items: StackItem[] }>(`/api/v1/stack?date=${date}`)
-  const weights = useApi<{ items: { date: string; weightKg: number }[] }>(`/api/v1/body-weights?from=${date}&to=${date}`)
+  // the weigh-ins of the last weeks: the day's own, and the latest for a session's rough cost
+  const weights = useApi<{ items: { date: string; weightKg: number }[] }>(`/api/v1/body-weights?from=${addDays(date, -90)}&to=${date}`)
+  const lastKg = weights.data?.items.length ? weights.data.items[weights.data.items.length - 1].weightKg : null
   const micro = useApi<{ days: number; items: { status: string }[] }>(date <= today ? `/api/v1/analytics/nutrients?from=${date}&to=${date}` : null)
   // the iPhone app with Apple Health switched on: the day goes there whenever it changes
   useEffect(() => {
@@ -69,6 +73,34 @@ export default function DayPage() {
   }
   const microItems = micro.data?.days ? micro.data.items.filter((i) => i.status !== 'unknown') : []
   const kg = weights.data?.items.filter((w) => w.date === date).at(-1)?.weightKg
+
+  // the meal plan (Settings, Meals): saved meals set to this weekday, each in its meal until eaten
+  const onPlan = plannedOn(user.settings.mealPlan, date)
+  const savedMeals = useApi<{ items: { id: string; name: string; items: { name: string }[]; totals: Totals }[] }>(onPlan.length ? '/api/v1/saved-meals' : null)
+  const [ticking, setTicking] = useState<string | null>(null)
+  const openPlan = (slot: string) =>
+    onPlan.flatMap((p) => {
+      const m = p.slot === slot && day.data && !isLogged(p, day.data.meals.flatMap((x) => x.entries)) ? savedMeals.data?.items.find((x) => x.id === p.mealId) : undefined
+      return m ? [{ p, m }] : []
+    })
+  async function logPlanned(p: MealPlanItem, name: string) {
+    setTicking(p.id)
+    try {
+      const r = await api<{ entries: { id: string }[] }>(`/api/v1/saved-meals/${p.mealId}/log`, { body: { date, mealSlot: p.slot } })
+      invalidate('/api/v1/diary', '/api/v1/analytics/')
+      toast(t('mplan.logged', { name }), false, {
+        label: t('common.undo'),
+        run: () =>
+          void Promise.all(r.entries.map((e) => api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })))
+            .then(() => invalidate('/api/v1/diary', '/api/v1/analytics/'))
+            .catch((e) => toast(errorText(e, t), true)),
+      })
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setTicking(null)
+    }
+  }
 
   async function removeEntry(e: Entry) {
     try {
@@ -133,6 +165,13 @@ export default function DayPage() {
     <>
       <Header title={fmt.date(date, { month: 'long', day: 'numeric' })} sub={`${fmt.date(date, { weekday: 'long' })}${rel}`} back={{ label: t('tab.calendar'), to: homeHref(date) }} />
 
+      {/* training or rest (openGym), a high or low day: only for the people who use them */}
+      <div className="train-chips empty:hidden">
+        <TrainingChip date={date} weightKg={lastKg} />
+        {targets.data?.day && (targets.data.day.delta !== 0 || targets.data.day.swapped) && <DayKindChip date={date} day={targets.data.day} />}
+      </div>
+      {date === today && <FastingCard />}
+
       {day.error && <ErrorBox error={day.error} onRetry={day.reload} t={t} stale={!!day.data} />}
       {!day.data && !day.error && <Skeleton h={132} />}
       {day.data && !logged && <p className="day-none">{future ? t('home.future') : t('home.nothing')}</p>}
@@ -176,6 +215,16 @@ export default function DayPage() {
                 <Icon name="more" />
               </button>
             </div>
+            {openPlan(m.id).map(({ p, m: sm }) => (
+              <button key={p.id} className="lrow tap meal-again plan-row" disabled={ticking === p.id} onClick={() => void logPlanned(p, sm.name)} aria-label={t('mplan.tick', { name: sm.name })}>
+                <span className="plan-tick" aria-hidden="true"><Icon name="check" /></span>
+                <span className="lrow-m">
+                  <span className="lrow-t clamp2">{sm.name}</span>
+                  <span className="lrow-s truncate">{t('mplan.planned')} · {sm.items.slice(0, 2).map((i) => i.name.split(',')[0]).join(fmt.listSep)}{sm.items.length > 2 ? ` +${sm.items.length - 2}` : ''}</span>
+                </span>
+                {sm.totals.totals.energy !== undefined && <span className="lrow-v num muted">{fmt.energy(sm.totals.totals.energy)}</span>}
+              </button>
+            ))}
             {m.entries.length === 0 ? (
               <button type="button" className="day-meal-add" onClick={() => openRecord({ date, meal: m.id })}>
                 <span>{t('home.logMeal', { meal: m.name })}</span>
@@ -599,3 +648,93 @@ function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string
     </section>
   )
 }
+
+interface Training {
+  linked: boolean
+  workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number; volumeKg?: number; endMs?: number }[]
+  plan: Record<string, string>
+}
+
+/** What the day's targets are: training, rest, or (my own week) a high or low day. */
+type DayKind = { training: boolean | null; delta: number; swapped?: boolean }
+
+/**
+ * The training or rest chip. With fixed days or openGym it is a switch for this one day (#91):
+ * a tap makes it the other kind, a tap on a swapped day puts it back on the schedule.
+ */
+function DayKindChip({ date, day }: { date: string; day: DayKind }) {
+  const { t, fmt } = useApp()
+  const [busy, setBusy] = useState(false)
+  const high = day.training ?? day.delta > 0
+  const icon = day.training === null ? (high ? 'flame' : 'moon') : day.training ? 'dumbbell' : 'moon'
+  const text =
+    day.training === null
+      ? t(high ? 'dayT.pillHigh' : 'dayT.pillLow', { kcal: fmt.num(Math.abs(day.delta)) })
+      : day.training
+        ? t('dayT.pillTrain', { kcal: fmt.num(day.delta) })
+        : t('dayT.pillRest', { kcal: fmt.num(-day.delta) })
+  const cls = 'train-chip' + (high ? ' done' : ' rest')
+  if (day.training === null) return <span className={cls}><Icon name={icon} />{text}</span>
+  const hint = t(day.swapped ? 'dayT.swapBack' : day.training ? 'dayT.swapToRest' : 'dayT.swapToTrain')
+  async function swap() {
+    setBusy(true)
+    try {
+      const kind = day.swapped ? null : day.training ? 'rest' : 'train'
+      const r = await api<{ training: boolean; swapped: boolean }>('/api/v1/me/targets/swap', { method: 'PUT', body: { date, kind } })
+      invalidate('/api/v1/me/targets', '/api/v1/analytics/')
+      toast(t(!r.swapped ? 'dayT.swapUndone' : r.training ? 'dayT.swappedTrain' : 'dayT.swappedRest'))
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setBusy(false)
+    }
+  }
+  return (
+    <button className={cls} onClick={() => void swap()} disabled={busy} aria-label={`${text} ${hint}`} title={hint}>
+      <Icon name={icon} />
+      {text}
+      {day.swapped && <Icon name="arrowsCycle" />}
+    </button>
+  )
+}
+
+/** What openGym says about this day: the workout done, the one planned, or a rest day. */
+function TrainingChip({ date, weightKg }: { date: string; weightKg: number | null }) {
+  const { t, fmt } = useApp()
+  const r = useApi<Training>(`/api/v1/integration/opengym/training?from=${addDays(date, -28)}&to=${date}`)
+  if (!r.data?.linked) return null
+  const done = r.data.workouts.filter((w) => w.d === date)
+  const planned = r.data.plan[date]
+  if (!done.length && !planned) return null
+  // only today: "usually around 17:00" and the fuel hint make no sense for next Thursday
+  const usual = date === localISO() ? usualStart(r.data.workouts, fmt) : null
+  return (
+    <>
+      {done.map((w, i) => {
+        const kcal = sessionKcal(w.minutes, weightKg)
+        return (
+          // a tap explains the number (a tooltip alone never reaches a phone)
+          <button key={i} type="button" className="train-chip done" disabled={!kcal} onClick={() => toast(t('train.kcalTitle'))}>
+            <Icon name="dumbbell" /> {w.name}
+            {w.minutes ? ` · ${w.minutes} min` : ''}
+            {kcal ? ` · ${t('train.kcal', { kcal: `${fmt.energyNum(kcal)} ${fmt.energyUnit}` })}` : ''}
+            {w.prs ? ` · ${t('train.prs', { n: w.prs })}` : ''}
+          </button>
+        )
+      })}
+      {!done.length && planned && (
+        <span className={'train-chip' + (planned === 'rest' ? ' rest' : '')}>
+          <Icon name={planned === 'rest' ? 'moon' : 'dumbbell'} /> {planned === 'rest' ? t('train.rest') : usual ? t('train.plannedAt', { name: planned, time: usual }) : t('train.planned', { name: planned })}
+        </span>
+      )}
+      {!done.length && planned && planned !== 'rest' && usual && <span className="train-chip"><Icon name="clock2" /> {t('train.fuel')}</span>}
+    </>
+  )
+}
+
+/** The usual start time (lib/training) as a local clock time. */
+function usualStart(workouts: Training['workouts'], fmt: { time: (d: Date) => string }): string | null {
+  const m = usualStartMinutes(workouts)
+  return m === null ? null : fmt.time(new Date(2000, 0, 1, Math.floor(m / 60), m % 60))
+}
+

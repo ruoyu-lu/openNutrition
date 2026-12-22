@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createHistoryTracker, pageMotion, pathOf, SnapStore, tabOf } from '@/lib/client/pageStack'
+import { createHistoryTracker, pageMotion, pathOf, SnapStore, stepsToRoot, tabOf } from '@/lib/client/pageStack'
 import { COMMIT_FRACTION, detectPlatform, edgeSwipeEnabled, lockOf, progressOf, releaseOf, startsAtEdge } from '@/lib/client/edgeSwipeBack'
 
 /** A browser history in miniature: entries, a cursor, popstate on traversal. */
@@ -70,7 +70,19 @@ describe('page motion', () => {
     expect(tabOf('/day')).toBe('/')
     expect(tabOf('/supplements/new')).toBe('/supplements')
     expect(tabOf('/recipes/12')).toBe('/foods')
-    expect(tabOf('/somewhere')).toBeNull()
+    // a screen any tab opens lights the tab it came from
+    expect(tabOf('/settings/stats', '/stats')).toBe('/stats')
+    expect(tabOf('/settings', '/foods')).toBe('/foods')
+    expect(tabOf('/somewhere')).toBe('/')
+  })
+  it('finds the way back to the top of the tab you are in', () => {
+    const paths = ['/stats', '/', '/day', '/nutrients']
+    expect(stepsToRoot(2, (i) => paths[i], '/')).toBe(1)
+    // the day's micronutrients, opened from the day: the nutrients tab has no root of its own here
+    expect(stepsToRoot(3, (i) => paths[i], '/nutrients')).toBe(0)
+    const deep = ['/', '/day', '/settings', '/settings/notifications']
+    expect(stepsToRoot(3, (i) => deep[i], '/', '/')).toBe(3)
+    expect(stepsToRoot(0, (i) => deep[i], '/')).toBe(0)
   })
   it('reads the pathname of relative and absolute URLs', () => {
     expect(pathOf('/a/b?c=1', 'http://x.test/z')).toBe('/a/b')

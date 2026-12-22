@@ -23,26 +23,39 @@ const MAX_SNAPS = 8
 export const TAB_ROOTS = ['/', '/nutrients', '/stats', '/supplements', '/foods']
 export const isRoot = (p: string) => TAB_ROOTS.includes(p)
 
-// screens without a tab of their own, by the tab they are opened from
+// screens that always belong to one tab
 const PARENT_TAB: [string, string][] = [
-  ['/settings', '/'],
   ['/day', '/'],
   ['/calendar', '/'],
-  ['/shopping', '/'],
-  ['/add', '/'],
-  ['/scan', '/'],
-  ['/photo', '/'],
   ['/recipes', '/foods'],
   ['/contribute', '/foods'],
   ['/checkin', '/stats'],
-  ['/admin', '/'],
 ]
-/** The tab a path belongs to, for the tab bar's highlight. */
-export function tabOf(path: string): string | null {
+/**
+ * The tab a path belongs to, for the tab bar's highlight. A screen that any tab can open (Settings,
+ * the scanner, "how is this worked out") belongs to the tab it was opened from: `from`, the last tab
+ * root shown.
+ */
+export function tabOf(path: string, from: string = '/'): string | null {
   if (isRoot(path)) return path
   for (const root of TAB_ROOTS) if (root !== '/' && path.startsWith(root + '/')) return root
   for (const [pre, tab] of PARENT_TAB) if (path === pre || path.startsWith(pre + '/')) return tab
-  return null
+  return isRoot(from) ? from : '/'
+}
+
+/**
+ * How many entries back the root of `tab` is, when every entry from there to here belongs to that
+ * tab (a tap on the tab you are in goes back to its top, as on an iPhone, and the root comes back as it
+ * was left: the calendar with its day still chosen). 0 when there is no such root to go back to.
+ */
+export function stepsToRoot(idx: number, pathAt: (i: number) => string | undefined, tab: string, from: string = '/'): number {
+  for (let j = idx - 1; j >= 0; j--) {
+    const p = pathAt(j)
+    if (p === undefined) return 0
+    if (p === tab) return idx - j
+    if (isRoot(p) || tabOf(p, from) !== tab) return 0
+  }
+  return 0
 }
 
 /** How a page arrives: slid in from the side like an iPhone push, slid back for a pop, else a fade. */
@@ -214,6 +227,18 @@ export const snaps = new SnapStore()
 export function historyTracker(): HistoryTracker | null {
   if (!tracker && typeof window !== 'undefined') tracker = createHistoryTracker(window as unknown as Win)
   return tracker
+}
+
+/** The last tab root on the way to this entry: the tab a screen without one of its own was opened from. */
+export function originTab(): string {
+  const t = historyTracker()
+  if (!t) return '/'
+  for (let j = t.idx(); j >= 0; j--) {
+    const p = t.pathAt(j)
+    if (p === undefined) break
+    if (isRoot(p)) return p
+  }
+  return '/'
 }
 
 /** Whether a back press stays in the app: there is an entry of ours before this one. */

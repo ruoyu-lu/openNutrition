@@ -1145,3 +1145,11 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .day-fact-t .num { color: var(--label-2); white-space: nowrap; }
 .day-fact-s { font-size: 0.8125rem; color: var(--label-2); margin-top: 6px; }
 .day-more .lrow-v { white-space: nowrap; }
+
+/* a sheet closing: down the way it came, the shade fading with it (lib/client/sheetMotion.ts) */
+.sheet.closing, .scrim.closing { pointer-events: none; }
+.sheet.slide-down { animation: sheetdown 0.3s var(--ease) forwards; }
+.scrim.closing { animation: fadeout 0.3s var(--ease) forwards; }
+@keyframes sheetdown { from { transform: none; } to { transform: translateY(100%); } }
+@keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .sheet.slide-down, .scrim.closing { animation: none; } }

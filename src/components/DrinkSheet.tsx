@@ -60,7 +60,7 @@ export function DrinkSheet({ open, onClose, date }: { open: boolean; onClose: ()
           </button>
         ))}
       </div>
-      <div className="mb-3"><Stepper value={ml === null ? null : fmt.fromMl(ml)} onChange={(v) => setMl(v === null ? null : Math.round(fmt.toMl(v)))} step={fmt.volumeUnit === 'ml' ? (kind.sizes[0] <= 40 ? 10 : 50) : 1} min={0} max={fmt.fromMl(5000)} unit={fmt.volumeUnit} ariaLabel={t('drinks.amount')} /></div>
+      <div className="mb-3"><Stepper value={ml === null ? null : fmt.fromMl(ml)} onChange={(v) => setMl(v === null ? null : Math.round(fmt.toMl(v)))} step={fmt.volumeUnit !== 'fl oz' ? (kind.sizes[0] <= 40 ? 10 : 50) : 1} min={0} max={fmt.fromMl(5000)} unit={fmt.volumeUnit} ariaLabel={t('drinks.amount')} /></div>
 
       {!isPlain(kind) && (
         <div className="fs-sum !py-3">

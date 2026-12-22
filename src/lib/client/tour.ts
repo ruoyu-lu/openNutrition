@@ -50,32 +50,30 @@ export interface TourStep {
   nudge?: boolean
 }
 
-/** The tour: Today, Add food, the other tabs, Settings. 12 stops at most, fewer when optional ones
- *  have nothing to show. */
+/** The tour: the calendar and its day, the one log button and its sheet, the tabs, Settings.
+ *  12 stops at most, fewer when optional ones have nothing to show. */
 export const TOUR: TourStep[] = [
-  { id: 'rings', route: '/', anchor: 'ov-rings' },
-  { id: 'week', route: '/', anchor: 'week', optional: true },
-  { id: 'swipe', route: '/', anchor: 'overview', nudge: true },
-  { id: 'meal', route: '/', anchor: 'meal-more', optional: true },
+  { id: 'cal', route: '/', anchor: 'home-grid' },
+  { id: 'day', route: '/', anchor: 'home-sum' },
+  { id: 'meals', route: '/', anchor: 'home-meals', optional: true },
   { id: 'track', route: '/', anchor: 'tab-add' },
-  { id: 'where', route: '/add', anchor: ['add-where', 'add-left'] },
-  { id: 'search', route: '/add', anchor: ['add-search', 'add-actions'] },
-  { id: 'tabs', route: '/add', anchor: 'add-tabs' },
+  { id: 'nav', route: '/', anchor: 'tab-pill' },
   { id: 'supps', route: '/supplements', anchor: 'tab-supps' },
   { id: 'stats', route: '/stats', anchor: 'tab-stats' },
-  { id: 'look', route: '/settings/look', anchor: 'look-today' },
+  { id: 'settings', route: '/', anchor: 'home-avatar' },
   { id: 'done', route: null, anchor: null },
 ]
 
 const sheetOpen = (c: TourCtx) => c.sheets > 0
 
-// Log your first meal: the real screen and the real Log button, pressed by the user only. Nothing
-// is ever logged by the tour itself; "Next" on the last stop just moves on.
+// Log your first meal: the real log sheet and its real Add button, pressed by the user only.
+// Nothing is ever logged by the tour itself; "Next" on the last stop just moves on.
 const MEAL: TourStep[] = [
   { id: 'm-intro', route: null, anchor: null },
-  { id: 'm-search', route: '/add', anchor: 'add-search', free: true, until: (c) => c.has('food-amount') },
-  { id: 'm-amount', route: '/add', anchor: ['food-amount', 'food-quick'], open: true, sheet: true, lost: (c) => !c.has('food-amount'), back: 'm-search' },
-  { id: 'm-log', route: '/add', anchor: 'food-log', open: true, sheet: true, until: (c) => !c.has('food-log') },
+  { id: 'm-open', route: '/', anchor: 'tab-add', open: true, until: sheetOpen },
+  { id: 'm-search', route: null, anchor: 'rec-search', free: true, sheet: true, until: (c) => c.has('rec-list'), lost: (c) => !sheetOpen(c), back: 'm-open' },
+  { id: 'm-amount', route: null, anchor: 'rec-list', open: true, sheet: true, lost: (c) => !c.has('rec-list'), back: 'm-search' },
+  { id: 'm-log', route: null, anchor: 'rec-save', open: true, sheet: true, until: (c) => !sheetOpen(c) },
   { id: 'm-done', route: null, anchor: null },
 ]
 
@@ -97,7 +95,7 @@ const SUPPS: TourStep[] = [
   { id: 's-add', route: '/supplements', anchor: 'supp-add', open: true, until: sheetOpen },
   { id: 's-find', route: '/supplements', anchor: null, free: true, sheet: true, until: (c) => !sheetOpen(c), lost: (c) => !sheetOpen(c), back: 's-add' },
   { id: 's-stack', route: '/supplements', anchor: 'supp-stack', optional: true },
-  { id: 's-today', route: '/', anchor: 'today-supps', optional: true },
+  { id: 's-today', route: '/day', anchor: 'today-supps', optional: true },
   { id: 's-done', route: null, anchor: null },
 ]
 

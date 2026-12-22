@@ -70,7 +70,7 @@ export default function CalendarHome() {
     <div className="home">
       <header className="home-hdr">
         <h1>{t('tab.calendar')}</h1>
-        <Link href="/settings" className="avatar" aria-label={t('home.profile')}>
+        <Link href="/settings" className="avatar" aria-label={t('home.profile')} data-tour="home-avatar">
           {initial}
         </Link>
       </header>
@@ -82,7 +82,7 @@ export default function CalendarHome() {
           <button className="iconbtn plain" onClick={() => step(1)} disabled={addMonths(anchor, 1) > lastMonth} aria-label={t('cal.next')}><Icon name="chevronRight" /></button>
         </span>
       </div>
-      <div ref={pager} className="home-grid" role="grid" aria-label={monthTitle}>
+      <div ref={pager} className="home-grid" role="grid" aria-label={monthTitle} data-tour="home-grid">
         <div className="home-wk" role="row">
           {weekdays.map((w, i) => (
             <span key={i} role="columnheader" className="home-wd">{w}</span>
@@ -145,7 +145,7 @@ function DayCard({ date, today }: { date: string; today: string }) {
 
   return (
     <>
-      <Link href={dayHref(date)} className="card home-sum tap">
+      <Link href={dayHref(date)} className="card home-sum tap" data-tour="home-sum">
         <div className="home-sum-t">
           <span>{title}</span>
           <Icon name="chevronRight" />
@@ -178,7 +178,7 @@ function DayCard({ date, today }: { date: string; today: string }) {
       </Link>
 
       {day.data && (
-        <div className="card home-meals">
+        <div className="card home-meals" data-tour="home-meals">
           {day.data.meals.map((m) => {
             const kcal = m.subtotal.totals.energy
             const names = m.entries.map((e) => e.name)
@@ -195,7 +195,7 @@ function DayCard({ date, today }: { date: string; today: string }) {
                     <b>{m.name}</b>
                     {!empty && <span className="home-meal-k">{fmt.energy(kcal ?? 0)}</span>}
                   </span>
-                  <span className={'home-meal-n' + (empty ? ' empty' : '')}>{empty ? t('home.mealEmpty') : names.join(fmt.listSep)}</span>
+                  <span className={'home-meal-n' + (empty ? ' is-none' : '')}>{empty ? t('home.mealEmpty') : names.join(fmt.listSep)}</span>
                 </span>
                 <Icon name={empty ? 'plusCircle' : 'chevronRight'} className={empty ? 'home-meal-add' : 'home-chev'} />
               </button>

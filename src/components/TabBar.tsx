@@ -38,7 +38,7 @@ export function TabBar() {
       <button type="button" className="tab-fab glass" data-tour="tab-add" onClick={() => openRecord()} aria-haspopup="dialog" aria-label={t('tab.record')}>
         <Icon name="plus" />
       </button>
-      <nav className="tab-pill glass" aria-label={t('a11y.mainNav')}>
+      <nav className="tab-pill glass" aria-label={t('a11y.mainNav')} data-tour="tab-pill">
         {tab('/', 'calendar', t('tab.calendar'), 'tab-today')}
         {tab('/nutrients', 'leaf', t('tab.nutrients'), 'tab-nutrients')}
         {tab('/stats', 'chart', t('tab.insights'), 'tab-stats')}

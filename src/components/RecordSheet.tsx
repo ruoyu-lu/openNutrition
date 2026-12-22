@@ -117,7 +117,7 @@ function Record({ req }: { req: RecordRequest }) {
             <span id="rs-title">{title}</span>
             <span className="sheet-bar-s">{relDay(date, t, fmt.date)}{req.edit ? ` · ${t('record.editHint')}` : ''}</span>
           </span>
-          <button className="sheet-bar-b strong" onClick={() => void save()} disabled={!canSave}>{req.edit ? t('common.save') : t('record.add')}</button>
+          <button className="sheet-bar-b strong" onClick={() => void save()} disabled={!canSave} data-tour="rec-save">{req.edit ? t('common.save') : t('record.add')}</button>
         </>
       }
     >
@@ -183,7 +183,7 @@ function Body({ list, set, date, meal, mealName, edit, close }: { list: Item[]; 
       {list.length > 0 && (
         <>
           <div className="sec-t">{t('record.inMeal', { meal: mealName })} · {t('record.count', { n: list.length })}</div>
-          <section className="sect-b">
+          <section className="sect-b" data-tour="rec-list">
             {list.map((i) => {
               const e = energyOf(i)
               return (
@@ -205,7 +205,7 @@ function Body({ list, set, date, meal, mealName, edit, close }: { list: Item[]; 
       )}
 
       <div className="rs-search">
-        <span className="rs-search-f">
+        <span className="rs-search-f" data-tour="rec-search">
           <Icon name="magnifier" />
           <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={t('record.search')} aria-label={t('record.search')} enterKeyHint="search" />
           {q && <button onClick={() => setQ('')} aria-label={t('common.clear')}><Icon name="xmark" /></button>}

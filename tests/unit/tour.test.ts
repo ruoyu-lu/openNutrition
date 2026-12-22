@@ -36,10 +36,10 @@ describe('app tour: the stops', () => {
     for (const steps of Object.values(FLOWS)) for (const s of steps) if (s.back) expect(steps.some((x) => x.id === s.back)).toBe(true)
   })
   it('the meal tutorial never logs by itself: its Log stop is the user\'s own tap', () => {
-    const log = FLOWS.meal.find((s) => s.anchor === 'food-log')!
+    const log = FLOWS.meal.find((s) => s.anchor === 'rec-save')!
     expect(log.open).toBe(true)
-    expect(log.until!({ path: '/add', sheets: 1, has: () => true })).toBe(false)
-    expect(log.until!({ path: '/add', sheets: 0, has: () => false })).toBe(true)
+    expect(log.until!({ path: '/', sheets: 1, has: () => true })).toBe(false)
+    expect(log.until!({ path: '/', sheets: 0, has: () => false })).toBe(true)
   })
   it('walks forward and back, and stops at either end', () => {
     expect(stepFrom(TOUR, 0, 1)).toBe(1)

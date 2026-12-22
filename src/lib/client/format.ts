@@ -42,10 +42,17 @@ export function makeFormat(p: Prefs) {
   const zh = p.locale.startsWith('zh')
   const energyUnit = p.energyUnit === 'kj' ? (zh ? '千焦' : 'kJ') : zh ? '千卡' : 'kcal'
   const gramUnit = zh ? '克' : 'g'
+  const mlUnit = zh ? '毫升' : 'ml'
+  const litreUnit = p.unitSystem === 'imperial' ? 'fl oz' : zh ? '升' : 'l'
+  // "33%" in Chinese, "33 %" where a space before the sign is the custom (German, French, …)
+  const pctSep = zh || p.locale === 'en' || p.locale === 'vi' ? '' : '\u202f'
   return {
     num,
     energyUnit,
     gramUnit,
+    litreUnit,
+    /** a share as people write it: "33%", "33 %" */
+    pct: (v: number) => `${numberFormat(p.locale, 0).format(Math.round(v))}${pctSep}%`,
     /** how a list of names is joined in running text: "Oats, Milk" or "燕麦、牛奶" */
     listSep: zh ? '、' : ', ',
     energyValue,
@@ -66,14 +73,16 @@ export function makeFormat(p: Prefs) {
         const oz = ml / FL_OZ_ML
         return `${num(oz, oz < 10 ? 1 : 0)} fl oz`
       }
-      return ml >= 1000 ? `${num(ml / 1000, ml % 1000 === 0 ? 0 : ml % 100 === 0 ? 1 : 2)} l` : `${num(Math.round(ml), 0)} ml`
+      return ml >= 1000 ? `${num(ml / 1000, ml % 1000 === 0 ? 0 : ml % 100 === 0 ? 1 : 2)} ${litreUnit}` : `${num(Math.round(ml), 0)} ${mlUnit}`
     },
     /** A day's drinks or the water goal: litres, or whole fl oz with Imperial. */
     litres(ml: number, digits = 1) {
-      return p.unitSystem === 'imperial' ? `${num(Math.round(ml / FL_OZ_ML), 0)} fl oz` : `${num(ml / 1000, digits)} l`
+      return p.unitSystem === 'imperial' ? `${num(Math.round(ml / FL_OZ_ML), 0)} fl oz` : `${num(ml / 1000, digits)} ${litreUnit}`
     },
+    /** the same number without its unit (litreUnit) */
+    litresNum: (ml: number, digits = 1) => (p.unitSystem === 'imperial' ? num(Math.round(ml / FL_OZ_ML), 0) : num(ml / 1000, digits)),
     /** the unit drinks are typed in, and the step between the two quick glasses */
-    volumeUnit: p.unitSystem === 'imperial' ? 'fl oz' : 'ml',
+    volumeUnit: p.unitSystem === 'imperial' ? 'fl oz' : mlUnit,
     toMl: (v: number) => (p.unitSystem === 'imperial' ? v * FL_OZ_ML : v),
     fromMl: (ml: number) => (p.unitSystem === 'imperial' ? Math.round(ml / FL_OZ_ML) : ml),
     /** the two one-tap glasses: 250 and 500 ml, or 8 and 16 fl oz */

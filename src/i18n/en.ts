@@ -1907,6 +1907,7 @@ const en = {
   "stats.min": "Lowest",
   "stats.change": "Change in this period",
   "stats.dailyShare": "{g} a day · {pct}",
+  "side.log": "Log food",
 } as const
 
 export type MessageKey = keyof typeof en

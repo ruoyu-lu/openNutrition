@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { canGoBack } from '@/lib/client/pageStack'
 import { useEffect, useState } from 'react'
 import { installPullDown } from '@/lib/client/pullDown'
+import { peekUnder } from '@/components/PageStack'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Header, Row, Section } from '@/components/ui'
@@ -49,7 +50,7 @@ export default function SettingsPage() {
   // opened from the calendar's avatar like a sheet: Done goes back to where it came from
   const done = () => (canGoBack() ? router.back() : router.push('/'))
   // and, as a sheet, a pull down from the top closes it too
-  useEffect(() => installPullDown(() => document.querySelector<HTMLElement>('.app-stack > .page.in-modal'), () => (canGoBack() ? router.back() : router.push('/'))), [router])
+  useEffect(() => installPullDown(() => document.querySelector<HTMLElement>('.app-stack > .page.in-modal'), () => (canGoBack() ? router.back() : router.push('/')), peekUnder), [router])
   const [q, setQ] = useState('')
   const hits = searchSettings(q, t, { local: IS_LOCAL, admin: user.role === 'admin' })
   const searching = q.trim().length > 0

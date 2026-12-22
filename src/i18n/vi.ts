@@ -1905,6 +1905,7 @@ const vi: Record<MessageKey, string> = {
   "stats.min": "Thấp nhất",
   "stats.change": "Thay đổi trong giai đoạn",
   "stats.dailyShare": "{g} mỗi ngày · {pct}",
+  "side.log": "Ghi món ăn",
 }
 
 export default vi

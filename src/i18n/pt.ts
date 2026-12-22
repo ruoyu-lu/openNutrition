@@ -1908,6 +1908,7 @@ const pt: Record<MessageKey, string> = {
   "stats.min": "Mínimo",
   "stats.change": "Variação no período",
   "stats.dailyShare": "{g} por dia · {pct}",
+  "side.log": "Registrar comida",
 }
 
 export default pt

@@ -1887,6 +1887,7 @@ const zhHant: Record<MessageKey, string> = {
   "stats.min": "最低",
   "stats.change": "這段時間變化",
   "stats.dailyShare": "日均 {g} · {pct}",
+  "side.log": "記錄食物",
 }
 
 export default zhHant

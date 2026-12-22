@@ -32,6 +32,15 @@ const reduced = () => {
   }
 }
 const frame = (f: () => void) => window.requestAnimationFrame(f)
+// at a computer's width Settings is a page beside the sidebar, not a sheet: no rising or falling
+const wide = () => {
+  try {
+    return window.matchMedia('(min-width: 1024px)').matches
+  } catch {
+    return false
+  }
+}
+const flat = (m: Motion): Motion => (wide() && (m === 'present' || m === 'dismiss') ? 'fade' : m)
 
 /** A fixed, inert copy of a kept page, scrolled to `y`. */
 function layer(path: string, cls: string, node?: HTMLElement, y = 0): HTMLElement | null {
@@ -126,7 +135,7 @@ function arrive(el: HTMLElement, path: string, from: string | null, kind: NavKin
     return
   }
   if (cover) dropCover()
-  const motion = reduced() ? 'fade' : pageMotion(from, path, kind)
+  const motion = reduced() ? 'fade' : flat(pageMotion(from, path, kind))
   if (motion === 'present' && from) {
     // up from the bottom over the page it came from, which stays put in the shade
     el.classList.add('vpresent')
@@ -153,6 +162,13 @@ function arrive(el: HTMLElement, path: string, from: string | null, kind: NavKin
     return
   }
   el.classList.add(motion === 'pop' ? 'vpop' : 'vfade')
+}
+
+/** Under a sheet being pulled down (Settings): the page it was opened from, as it was left. */
+export function peekUnder(): () => void {
+  const to = backPath(null)
+  const el = to ? layer(to, 'under behind peek') : null
+  return () => el?.remove()
 }
 
 function PageFrame({ path, children }: { path: string; children: ReactNode }) {
@@ -200,7 +216,7 @@ export function PageStack({ children }: { children: ReactNode }) {
       if (pending?.path === to) return // the edge swipe landing: its copy covers already
       const y = t.scrollAt(idx) ?? snaps.get(to)?.y ?? 0
       // the slide is for going back; Forward only gets the cover
-      const motion = pageMotion(shownPath, to, 'pop')
+      const motion = flat(pageMotion(shownPath, to, 'pop'))
       const animate = idx < prev && !reduced() && !t.uaTransition() && (motion === 'pop' || motion === 'dismiss')
       pending = { path: to, y, animate, motion }
       // Next often has the page ready in this same task; only if it is still on its way does the copy

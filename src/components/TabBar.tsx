@@ -4,11 +4,48 @@
 // only "+" for food in the app: everything that logs food goes through the one sheet it opens.
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useSyncExternalStore } from 'react'
 import Icon from './Icon'
 import { useApp } from './AppProvider'
 import { historyTracker, inModal, originTab, stepsToRoot, tabOf } from '@/lib/client/pageStack'
 import { openRecord } from '@/lib/client/record'
 import { addDays, localISO, PLAN_DAYS } from '@/lib/client/format'
+import { useApi } from '@/lib/client/api'
+import { ringColor, userRings, type RingValues } from '@/lib/client/rings'
+import type { MessageKey } from '@/i18n'
+
+/** At a computer's width (web.html): the tabs become a sidebar on the left, with today's numbers and
+ *  Settings under them, and the round button becomes "Log food" at its top. */
+export const WIDE = '(min-width: 1024px)'
+const sub = (f: () => void) => {
+  const m = window.matchMedia(WIDE)
+  m.addEventListener('change', f)
+  return () => m.removeEventListener('change', f)
+}
+export const useWide = () => useSyncExternalStore(sub, () => window.matchMedia(WIDE).matches, () => false)
+
+function SideToday() {
+  const { t, fmt, user } = useApp()
+  const day = localISO()
+  const r = useApi<{ days: (RingValues & { date: string })[] }>(`/api/v1/analytics/rings?from=${day}&to=${day}`)
+  const d = r.data?.days[0]
+  return (
+    <div className="side-today" aria-label={t('tab.today')}>
+      <div className="side-h">{t('tab.today')}</div>
+      {userRings(user).map((c) => {
+        const v = d?.values[c.metric]
+        const g = d?.targets[c.metric]
+        const show = (x: number) => (c.metric === 'energy' ? fmt.energyNum(x) : fmt.num(x, 0))
+        return (
+          <div key={c.metric} className="side-row">
+            <span style={{ color: ringColor(c.color) }}>{c.metric === 'supplements' ? t('tab.supps') : c.metric === 'energy' ? t('insights.calories') : t(`nutrient.${c.metric}` as MessageKey)}</span>
+            <span className="tabular-nums">{v === undefined ? '–' : show(v)}{g ? ` / ${show(g)}` : ''}</span>
+          </div>
+        )
+      })}
+    </div>
+  )
+}
 
 /** The day on screen in the calendar tab (the calendar's chosen day, or the day opened from it): the
  *  log button logs to it there, as in the design. Elsewhere it logs to today. */
@@ -31,7 +68,7 @@ export function TabBar() {
       href={href}
       replace
       data-tour={tour}
-      className={cur === href ? 'on' : ''}
+      className={cur === href && !inModal(path) ? 'on' : ''}
       aria-current={path === href ? 'page' : undefined}
       onClick={(e) => {
         // deeper in the tab you are in (a day, a settings page): back to its top as it was left,
@@ -52,12 +89,17 @@ export function TabBar() {
       <span>{label}</span>
     </Link>
   )
-  // Settings is a sheet over the app: it covers the tab bar, as on the iPhone
-  if (inModal(path)) return null
+  const wide = useWide()
+  const modal = inModal(path)
+  // on a phone Settings is a sheet over the app and covers the tab bar, as on the iPhone; at a
+  // computer it is one more place in the sidebar
+  if (modal && !wide) return null
   return (
     <div id="tabbar">
+      {wide && <div className="side-brand">OpenNutri</div>}
       <button type="button" className="tab-fab glass" data-tour="tab-add" onClick={() => openRecord({ date: shownDay(path) })} aria-haspopup="dialog" aria-label={t('tab.record')}>
         <Icon name="plus" />
+        {wide && <span>{t('side.log')}</span>}
       </button>
       <nav className="tab-pill glass" aria-label={t('a11y.mainNav')} data-tour="tab-pill">
         {tab('/', 'calendar', t('tab.calendar'), 'tab-today')}
@@ -66,6 +108,13 @@ export function TabBar() {
         {tab('/supplements', 'pill', t('tab.supps'), 'tab-supps')}
         {tab('/foods', 'utensils', t('tab.library'), 'tab-foods')}
       </nav>
+      {wide && <SideToday />}
+      {wide && (
+        <Link href="/settings" className={modal ? 'side-set on' : 'side-set'} aria-current={path === '/settings' ? 'page' : undefined}>
+          <Icon name="gear" />
+          <span>{t('settings.title')}</span>
+        </Link>
+      )}
     </div>
   )
 }

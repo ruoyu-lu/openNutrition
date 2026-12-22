@@ -3,12 +3,18 @@
 // (components/PageStack.tsx carries on from where the finger left it), else it springs back.
 const START_MAX = 6 // px of scroll at which a pull still counts as "at the top"
 
-export function installPullDown(page: () => HTMLElement | null, close: () => void): () => void {
+export function installPullDown(page: () => HTMLElement | null, close: () => void, under?: () => () => void): () => void {
   let y0 = 0
   let x0 = 0
   let t0 = 0
   let on = false
   let dy = 0
+  let drop: (() => void) | null = null
+  const unpeek = (ms = 0) => {
+    const f = drop
+    drop = null
+    if (f) window.setTimeout(f, ms)
+  }
   const reset = (el: HTMLElement | null) => {
     if (!el) return
     el.classList.remove('dragging')
@@ -39,6 +45,7 @@ export function installPullDown(page: () => HTMLElement | null, close: () => voi
     const el = page()
     if (!el) return
     dy = Math.max(0, d)
+    if (!drop && under) drop = under()
     if (e.cancelable) e.preventDefault()
     el.classList.add('dragging')
     el.style.transform = `translateY(${dy}px)`
@@ -47,13 +54,17 @@ export function installPullDown(page: () => HTMLElement | null, close: () => voi
     if (!on) return
     on = false
     const el = page()
-    if (!dy) return
+    if (!dy) return unpeek()
     const fast = dy / Math.max(1, performance.now() - t0) > 0.6
     if (dy > window.innerHeight / 3 || (fast && dy > 60)) {
       document.documentElement.style.setProperty('--drag-y', `${dy}px`)
       window.setTimeout(() => document.documentElement.style.removeProperty('--drag-y'), 600)
       close()
-    } else reset(el)
+      unpeek(500)
+    } else {
+      reset(el)
+      unpeek(320)
+    }
   }
   window.addEventListener('touchstart', down, { passive: true })
   window.addEventListener('touchmove', move, { passive: false })

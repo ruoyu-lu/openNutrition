@@ -1915,6 +1915,7 @@ const zh: Record<MessageKey, string> = {
   "stats.min": "最低",
   "stats.change": "这段时间变化",
   "stats.dailyShare": "日均 {g} · {pct}",
+  "side.log": "记录食物",
 }
 
 export default zh

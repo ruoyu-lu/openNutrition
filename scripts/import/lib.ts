@@ -9,6 +9,7 @@ import { createDb, type Db } from '../../src/db'
 import { importRuns } from '../../src/db/schema'
 import { upsertFoods } from '../../src/modules/foods/service'
 import type { NormalizedFood } from '../../src/modules/sources/types'
+import { loadTranslations, translateFood, translationLocales, type Translations } from '../../src/modules/foods/translations'
 
 export function args(): { positional: string[]; flags: Record<string, string> } {
   const positional: string[] = []
@@ -42,6 +43,8 @@ export async function finishRun(db: Db, id: number, stats: Record<string, number
 /** Collects normalized foods and writes them in batches of `size`. */
 export class FoodBatcher {
   private buf: NormalizedFood[] = []
+  // names the sources do not have (Chinese for USDA and Swiss foods), from seed/names
+  private translations: Translations[] = translationLocales().map((l) => loadTranslations(l))
   stats = { read: 0, written: 0, skipped: 0 }
   constructor(
     private db: Db,
@@ -54,7 +57,7 @@ export class FoodBatcher {
       this.stats.skipped++
       return
     }
-    this.buf.push(f)
+    this.buf.push(this.translations.reduce((x, t) => translateFood(x, t), f))
     if (this.buf.length >= this.size) await this.flush()
   }
   async flush() {

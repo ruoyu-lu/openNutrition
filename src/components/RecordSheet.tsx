@@ -20,6 +20,7 @@ import { bumpAmount, recordDiff } from '@/lib/client/recordDiff'
 import { addDays, localISO, relDay } from '@/lib/client/format'
 import { nutrientsFor } from '@/lib/nutrients/calc'
 import type { Day, Entry, Food } from '@/lib/client/types'
+import { foodName } from '@/lib/client/foodName'
 
 interface Item {
   key: string
@@ -87,7 +88,7 @@ function Record({ req }: { req: RecordRequest }) {
       for (const i of diff.create as Item[]) {
         const f = i.food
         await api('/api/v1/diary/entries', {
-          hint: { name: f.name, nutrients: (() => { try { return nutrientsFor(f.basis, i).nutrients } catch { return undefined } })() },
+          hint: { name: foodName(f, user.locale), nutrients: (() => { try { return nutrientsFor(f.basis, i).nutrients } catch { return undefined } })() },
           body: {
             date,
             mealSlot: meal,
@@ -208,14 +209,14 @@ function Body({ list, set, date, meal, mealName, edit, close, park }: { list: It
               const e = energyOf(i)
               return (
                 <div key={i.key} className="lrow rs-item">
-                  <button className="rs-rm" onClick={() => remove(i.key)} aria-label={t('record.remove', { name: i.food.name })}><Icon name="minus" /></button>
+                  <button className="rs-rm" onClick={() => remove(i.key)} aria-label={t('record.remove', { name: foodName(i.food, user.locale) })}><Icon name="minus" /></button>
                   <button className="lrow-m text-start" onClick={() => setDetail(i)}>
-                    <span className="lrow-t clamp2">{i.food.name}</span>
+                    <span className="lrow-t clamp2">{foodName(i.food, user.locale)}</span>
                     <span className="lrow-s num">{fmt.num(i.amount, 2)} {unitLabel(i)}{e !== undefined ? ` · ${fmt.energy(e)}` : ''}</span>
                   </button>
                   <span className="rs-step">
-                    <button onClick={() => bump(i.key, -1)} aria-label={`− ${i.food.name}`}><Icon name="minus" /></button>
-                    <button onClick={() => bump(i.key, 1)} aria-label={`+ ${i.food.name}`}><Icon name="plus" /></button>
+                    <button onClick={() => bump(i.key, -1)} aria-label={`− ${foodName(i.food, user.locale)}`}><Icon name="minus" /></button>
+                    <button onClick={() => bump(i.key, 1)} aria-label={`+ ${foodName(i.food, user.locale)}`}><Icon name="plus" /></button>
                   </span>
                 </div>
               )

@@ -21,6 +21,7 @@ import { portionFor } from './units'
 import type { Food, Totals } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { catLabel } from '@/lib/client/categories'
+import { foodName } from '@/lib/client/foodName'
 
 type View = 'recent' | 'favourites' | 'recipes' | 'meals' | 'mine' | 'categories'
 
@@ -227,7 +228,7 @@ function MultiBar({ picked, date, meal, onDone }: { picked: Food[]; date: string
     setBusy(true)
     try {
       // one after the other, through the same queue as single logs (works offline too)
-      for (const r of rows) await api('/api/v1/diary/entries', { hint: { name: r.f.name, nutrients: r.nutrients }, body: { date, mealSlot: meal, foodId: r.f.id, amount: r.p.amount, unit: r.p.unit, sourceKind: r.f.last ? 'recent' : 'search' } })
+      for (const r of rows) await api('/api/v1/diary/entries', { hint: { name: foodName(r.f, user.locale), nutrients: r.nutrients }, body: { date, mealSlot: meal, foodId: r.f.id, amount: r.p.amount, unit: r.p.unit, sourceKind: r.f.last ? 'recent' : 'search' } })
       invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/foods/frequent', '/api/v1/analytics/')
       toast(t('add.multiLogged', { n: rows.length }))
       onDone()
@@ -256,7 +257,7 @@ function localMatches(q: string, list: Food[]): Food[] {
   return list.filter((f) => {
     if (seen.has(f.id)) return false
     seen.add(f.id)
-    const hay = norm(`${f.name} ${f.brand ?? ''}`)
+    const hay = norm(`${f.name} ${f.brand ?? ''} ${Object.values(f.names ?? {}).join(' ')}`)
     return words.every((w) => hay.includes(w))
   })
 }
@@ -378,7 +379,7 @@ export function FoodList({ path, empty, icon, onPick, onQuick, action, favIds, p
     try {
       await api(`/api/v1/favourites/${f.id}`, { method: on ? 'PUT' : 'DELETE' })
       invalidate('/api/v1/favourites')
-      toast(on ? t('food.favAdded', { name: f.name }) : t('food.favRemoved', { name: f.name }))
+      toast(on ? t('food.favAdded', { name: foodName(f, t('meta.locale')) }) : t('food.favRemoved', { name: foodName(f, t('meta.locale')) }))
     } catch (e) {
       toast(errorText(e, t), true)
     }

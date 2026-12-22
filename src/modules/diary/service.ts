@@ -24,7 +24,7 @@ export type DiaryEntry = typeof diaryEntries.$inferSelect
 const isoDate = z.iso.date()
 const unit = z.string().min(1).max(64) // "serving:u-<uuid>" for a portion of your own
 
-const servingSchema = z.object({ id: z.string().max(40), label: z.string().max(80), quantity: z.number().positive(), unit: z.enum(['g', 'ml', 'serving']) })
+const servingSchema = z.object({ id: z.string().max(40), label: z.string().max(80), quantity: z.number().positive(), unit: z.enum(['g', 'ml', 'serving']), names: z.record(z.string().max(16), z.string().max(120)).optional() })
 
 /** A snapshot sent by the client, for products that may not be stored (commercial lookups). */
 const clientSnapshot = z.object({

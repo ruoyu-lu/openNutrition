@@ -16,6 +16,7 @@ import { goBack, homeHref, localISO } from '@/lib/client/format'
 import { openRecord, resumeRecord } from '@/lib/client/record'
 import { normalizeBarcode, type BarcodeFormat } from '@/lib/barcode'
 import type { Food, Supplement } from '@/lib/client/types'
+import { foodName } from '@/lib/client/foodName'
 
 type State =
   | { kind: 'idle' }
@@ -132,7 +133,7 @@ export default function ScanPage() {
         {state.kind === 'found' && !sheetOpen && (
           <div className="card">
             <div className="small muted mb-1">{t('scan.found')} · {state.origin === 'local' ? t('scan.fromLocal') : t('scan.fromProvider', { provider: state.provider ?? '' })}</div>
-            <div className="font-semibold mb-3">{state.food.name}</div>
+            <div className="font-semibold mb-3">{foodName(state.food, user.locale)}</div>
             <div className="grid grid-cols-2 gap-2">
               <button className="btn tinted" onClick={() => setSheetOpen(true)}>{t('food.log')}</button>
               <button className="btn" onClick={again}>{t('scan.again')}</button>

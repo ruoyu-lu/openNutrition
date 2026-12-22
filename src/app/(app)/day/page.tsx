@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
-import { unitWord } from '@/components/units'
+import { servingLabel, unitName } from '@/components/units'
 import { useApp } from '@/components/AppProvider'
 import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import { openRecord } from '@/lib/client/record'
@@ -414,12 +414,12 @@ function formatAmount(e: Entry, fmt: ReturnType<typeof useApp>['fmt'], t: Return
   if (e.snapshot.source === 'custom') return t('source.custom')
   if (e.unit.startsWith('serving')) {
     const s = e.snapshot.servings.find((x) => `serving:${x.id}` === e.unit) ?? e.snapshot.servings.find((x) => x.id === e.snapshot.defaultServingId)
-    const what = s ? unitWord(s.label, t) : t('common.serving')
+    const what = s ? servingLabel(s, t) : t('common.serving')
     const eq = e.equivalentQuantity && e.equivalentUnit ? ` (${fmt.grams(e.equivalentQuantity, e.equivalentUnit)})` : ''
     return `${fmt.num(e.amount)} × ${what}${eq}`
   }
   if (e.unit === 'g' || e.unit === 'ml') return fmt.grams(e.amount, e.unit)
-  return `${fmt.num(e.amount)} ${e.unit.replace('_', ' ')}`
+  return `${fmt.num(e.amount)} ${unitName(e.unit, t)}`
 }
 
 /** What each ring stands for, how far it is today, and the way to change them. */

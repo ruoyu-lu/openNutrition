@@ -11,6 +11,8 @@ export interface Serving {
   /** How much of `unit` one serving is: 30 (g), 250 (ml) or 1 (serving). */
   quantity: number
   unit: 'g' | 'ml' | 'serving'
+  /** the label in other languages, where a translation exists ({ 'zh-Hans': '1 杯，切碎' }) */
+  names?: Partial<Record<string, string>>
 }
 
 export interface NutritionBasis {

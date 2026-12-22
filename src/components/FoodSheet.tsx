@@ -16,6 +16,7 @@ import { NutrientRows } from './NutrientRows'
 import { DatePill, Sheet, Stepper, Switch, toast, errorText } from './ui'
 import { addDays, localISO, PLAN_DAYS, relDay } from '@/lib/client/format'
 import { convertAmount, defaultAmount, quickAmounts, stepFor, unitOptions } from './units'
+import { foodName } from '@/lib/client/foodName'
 
 export interface SheetFood {
   foodId: string | null
@@ -97,10 +98,10 @@ export async function logLast(f: Food, date: string, mealSlot: string, t: T) {
   } catch {
     nutrients = undefined
   }
-  const r = await api<{ entry?: { id: string } }>('/api/v1/diary/entries', { hint: { name: f.name, nutrients }, body: { date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' } })
+  const r = await api<{ entry?: { id: string } }>('/api/v1/diary/entries', { hint: { name: foodName(f, t('meta.locale')), nutrients }, body: { date, mealSlot, foodId: f.id, amount: f.last.amount, unit: f.last.unit, sourceKind: 'recent' } })
   invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/foods/frequent', '/api/v1/analytics/')
   const id = r.entry?.id
-  toast(t('add.logged', { name: f.name }), false, id ? { label: t('common.undo'), run: () => void api(`/api/v1/diary/entries/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(() => invalidate('/api/v1/diary/', '/api/v1/analytics/')).catch(() => {}) } : undefined)
+  toast(t('add.logged', { name: foodName(f, t('meta.locale')) }), false, id ? { label: t('common.undo'), run: () => void api(`/api/v1/diary/entries/${encodeURIComponent(id)}`, { method: 'DELETE' }).then(() => invalidate('/api/v1/diary/', '/api/v1/analytics/')).catch(() => {}) } : undefined)
 }
 
 export function sheetFoodFromEntry(e: Entry): SheetFood {
@@ -236,7 +237,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         await api(`/api/v1/diary/entries/${entry.id}`, { method: 'PATCH', body: { amount, unit, mealSlot, date: day, estimated } })
       } else {
         await api('/api/v1/diary/entries', {
-          hint: { name: food.name, nutrients: result.r.nutrients },
+          hint: { name: foodName(food, user.locale), nutrients: result.r.nutrients },
           body: {
             date: day,
             mealSlot,
@@ -249,7 +250,7 @@ function FoodForm({ onClose, food, date, meal, entry, sourceKind = 'search', fav
         })
       }
       invalidate('/api/v1/diary/', '/api/v1/foods/recent', '/api/v1/foods/frequent', '/api/v1/analytics/')
-      toast(entry ? t('common.saved') : t('add.logged', { name: localName(food.names, user.locale) ?? food.name }))
+      toast(entry ? t('common.saved') : t('add.logged', { name: foodName(food, user.locale) }))
       onLogged?.()
       onClose()
     } catch (e) {

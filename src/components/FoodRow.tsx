@@ -39,7 +39,7 @@ export function FoodRow({ food, onClick, onQuick, checked, showDensity }: { food
   return (
     <div className="lrow-quick">
       {main}
-      <button className="quick-add" onClick={onQuick} aria-label={t('add.again', { name: food.name, amount: last.label })}>
+      <button className="quick-add" onClick={onQuick} aria-label={t('add.again', { name: foodName(food, user.locale), amount: last.label })}>
         <Icon name="plus" />
       </button>
     </div>

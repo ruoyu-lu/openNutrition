@@ -16,6 +16,7 @@ import { computeRecipe, type NutritionBasis } from '@/lib/nutrients/calc'
 import { CORE_CODES } from '@/lib/nutrients/registry'
 import type { Day, Food } from '@/lib/client/types'
 import { Switch } from '@/components/ui'
+import { foodName } from '@/lib/client/foodName'
 
 interface Ing {
   key: string
@@ -140,7 +141,7 @@ function Editor({ recipe, copyOf = null, meal }: { recipe: RecipeDto | null; cop
     let q: { amount: number | null; unit: string } = { amount: d.unit.startsWith('serving') ? 1 : d.amount, unit: d.unit }
     // the replacement takes the old quantity; if it has no such unit, the amount is asked for rather than guessed
     if (placing?.amount) q = unitOptions(basis, t, imperial).some((u) => u.value === placing.unit) ? { amount: placing.amount, unit: placing.unit! } : { amount: null, unit: d.unit }
-    setIngs((s) => [...s, { key: uuid(), foodId: f.id, name: f.name, brand: f.brand, basis, ...q, line: placing?.line }])
+    setIngs((s) => [...s, { key: uuid(), foodId: f.id, name: foodName(f, user.locale), brand: f.brand, basis, ...q, line: placing?.line }])
     if (placing) setUnplaced((u) => u.filter((x) => x !== placing))
     setPicking(false)
     setPlacing(null)

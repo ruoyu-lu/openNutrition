@@ -217,6 +217,7 @@ const UNUSUAL = ['dried', 'dehydrated', 'powder', 'freeze', 'frozen', 'canned', 
 const STAPLE = ['raw', 'whole', 'plain', 'fresh', 'breast', 'rolled', 'ripe', 'skinless', 'boneless', 'brewed', 'roh', 'nature', 'naturell']
 // a few foods have an everyday kind that is not a general word: rice is usually white, an egg a whole one
 const STAPLE_FOR: Record<string, string[]> = { rice: ['white'], reis: ['poliert'], egg: ['whole'], eggs: ['whole'], ei: ['whole'] }
+const HAN_Q = /\p{Script=Han}/u
 const reEscape = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
 
 /** `locale`: the person's language, so a record named in that language (Swiss database) ranks by that name. */
@@ -259,9 +260,15 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
     // names compared without commas, word by word: "chicken breast" is the start of "Chicken, breast, raw",
     // and "salmon" is not the start of "Salmonberries"
     const plain = sql`regexp_replace(${foods.searchText}, ',', '', 'g')`
+    // the record's name in the person's language, lowercased (Traditional Chinese also reads zh-TW and the Simplified name)
+    const local = locale && locale !== 'en' ? sql`lower(${locale === 'zh-Hant' ? sql`coalesce(${foods.names} ->> 'zh-Hant', ${foods.names} ->> 'zh-TW', ${foods.names} ->> 'zh-Hans')` : sql`${foods.names} ->> ${locale}`})` : null
     const startsWith = (w: string) => sql`${plain} ~ ${'^' + reEscape(w) + '(s|es)?\\M'}`
+    const han = !!local && HAN_Q.test(input.q)
     order = [
       sql`(case when ${allTokens} then 1 else 0 end) desc`,
+      // typed in Chinese: foods whose Chinese name has every word first, before ones found through the
+      // English translation of the words ("鸡蛋" is egg, and "egg" is also in "eggplant", 茄子)
+      ...(han ? [sql`(case when ${sql.join(words.map((w) => sql`${local} like ${'%' + escapeLike(w) + '%'}`), sql` and `)} then 1 else 0 end) desc`] : []),
       // lifters ask "which of these gives me the most protein for the calories?"
       ...(input.sort === 'protein' ? [proteinDensity] : []),
       // what this person actually eats beats any catalogue guess
@@ -270,7 +277,9 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
       ...(unusual.length ? [sql`(case when ${foods.searchText} ~ ${'\\m(' + unusual.join('|') + ')(s|es|d|ed)?\\M'} then 1 else 0 end) asc`] : []),
       // what was typed beats its translation: "Haferflocken" lists the Swiss record before "Oats";
       // in French "pomme" is the name of an apple, not the start of "Pommes frites"
-      sql`(case when ${locale && locale !== 'en' ? sql`lower(${locale === 'zh-Hant' ? sql`coalesce(${foods.names} ->> 'zh-Hant', ${foods.names} ->> 'zh-TW')` : sql`${foods.names} ->> ${locale}`}) ~ ${'^' + reEscape(input.q.trim().toLowerCase()) + '(s|es)?\\s*(,|\\(|$)'}` : sql`false`} then 3 when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
+      // a Chinese name is written with full-width punctuation ("鸡蛋，全蛋，生"), and its first words are the
+      // food itself, so "鸡胸" finds "鸡胸肉，…" before the dishes that only contain it
+      sql`(case when ${local ? sql`${local} ~ ${'^' + reEscape(input.q.trim().toLowerCase()) + '(s|es)?\\s*([,，(（]|$)'}` : sql`false`} then 4 when ${han ? sql`${local} like ${escapeLike(input.q.trim().toLowerCase()) + '%'}` : sql`false`} then 3 when ${startsWith(key)} then 2 when ${startsWith(en)} then 1 else 0 end) desc`,
       // "milk whole" should list milk before "yogurt, whole milk": the name starts with the first word
       sql`(case when ${startsWith(tokens[0])} or ${startsWith(first)} then 1 else 0 end) desc`,
       // the everyday form: "chicken" means a raw breast, "oats" rolled, "banana" ripe, not overripe

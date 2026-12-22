@@ -1,6 +1,8 @@
 // Which units the user can pick for a food, in the order they appear.
 import { nutrientsFor, type NutritionBasis } from '@/lib/nutrients/calc'
 import type { T } from '@/i18n'
+import type { Serving } from '@/lib/nutrients/calc'
+import { zhPortion } from './units.zh'
 
 export interface UnitOption {
   value: string
@@ -18,18 +20,39 @@ const DE_WORDS: [RegExp, string][] = [
   [/\bclove\b/gi, 'Zehe'], [/\bfruit\b/gi, 'Frucht'], [/\begg\b/gi, 'Ei'], [/\bchopped\b/gi, 'gehackt'], [/\bsliced\b/gi, 'geschnitten'], [/\bdiced\b/gi, 'gewürfelt'], [/\bcooked\b/gi, 'gekocht'],
 ]
 
-/** A portion label in the user's language: "1 cup" -> "1 Tasse" in German. */
+/** A portion label in the user's language: "1 cup" -> "1 Tasse" in German, "1 杯" in Chinese. */
 export function unitWord(label: string, t: T): string {
-  if (t('meta.locale') !== 'de') return label
+  const locale = t('meta.locale')
+  if (locale === 'zh-Hans' || locale === 'zh-Hant') return zhPortion(label)
+  if (locale !== 'de') return label
   let out = label
   for (const [re, de] of DE_WORDS) out = out.replace(re, de)
   return out
 }
 
+/** A food's portion in the user's language: its stored translation ("1 杯，切碎"), else the words we know. */
+export function servingLabel(s: Pick<Serving, 'label' | 'names'>, t: T): string {
+  const locale = t('meta.locale')
+  return s.names?.[locale] ?? (locale === 'zh-Hant' ? s.names?.['zh-Hans'] : undefined) ?? unitWord(s.label, t)
+}
+
+// the units a food can always be weighed in, by language
+const UNIT_NAMES: Record<string, Record<string, string>> = {
+  de: { fl_oz: 'fl oz', tbsp: 'EL', tsp: 'TL', cup: 'Tasse' },
+  'zh-Hans': { fl_oz: '液量盎司', tbsp: '汤匙', tsp: '茶匙', cup: '杯', oz: '盎司', lb: '磅', l: 'L' },
+  'zh-Hant': { fl_oz: '液量盎司', tbsp: '湯匙', tsp: '茶匙', cup: '杯', oz: '盎司', lb: '磅', l: 'L' },
+}
+
+/** A weighing unit's name in the user's language: "tbsp" -> "汤匙". */
+export function unitName(unit: string, t: T): string {
+  return UNIT_NAMES[t('meta.locale')]?.[unit] ?? unit.replace('_', ' ')
+}
+
 export function unitOptions(b: NutritionBasis, t: T, imperial: boolean): UnitOption[] {
   const out: UnitOption[] = []
   for (const s of b.servings ?? []) {
-    const label = s.unit === 'serving' ? unitWord(s.label, t) : `${unitWord(s.label, t)} (${round(s.quantity)} ${s.unit})`
+    const word = servingLabel(s, t)
+    const label = s.unit === 'serving' ? word : /\p{Script=Han}/u.test(word) ? `${word}（${round(s.quantity)} ${s.unit}）` : `${word} (${round(s.quantity)} ${s.unit})`
     out.push({ value: `serving:${s.id}`, label })
   }
   if (b.packageQuantity) out.push({ value: 'package', label: `${t('food.packageUnit')} (${round(b.packageQuantity.quantity)} ${b.packageQuantity.unit})` })
@@ -37,8 +60,7 @@ export function unitOptions(b: NutritionBasis, t: T, imperial: boolean): UnitOpt
   const vol = b.basisUnit === 'ml' || (b.basisUnit === 'g' && b.density) || (b.basisUnit === 'serving' && b.servings?.some((s) => s.unit === 'ml'))
   const massUnits = imperial ? ['oz', 'lb', 'g'] : ['g', 'kg', 'oz']
   const volUnits = imperial ? ['fl_oz', 'cup', 'tbsp', 'tsp', 'ml'] : ['ml', 'l', 'cup', 'tbsp', 'tsp', 'fl_oz']
-  const de = t('meta.locale') === 'de'
-  const names: Record<string, string> = de ? { fl_oz: 'fl oz', tbsp: 'EL', tsp: 'TL', cup: 'Tasse' } : { fl_oz: 'fl oz', tbsp: 'tbsp', tsp: 'tsp' }
+  const names: Record<string, string> = UNIT_NAMES[t('meta.locale')] ?? { fl_oz: 'fl oz', tbsp: 'tbsp', tsp: 'tsp' }
   const first: UnitOption[] = []
   if (b.basisUnit !== 'ml' && mass) massUnits.forEach((u) => first.push({ value: u, label: names[u] ?? u }))
   if (vol) volUnits.forEach((u) => first.push({ value: u, label: names[u] ?? u }))

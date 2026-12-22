@@ -1,4 +1,5 @@
 import type { MessageKey, T } from '@/i18n'
+import { CAT_ZH } from './categories.zh'
 
 /** USDA food groups (the catalogue stores them in English) and their names in every language */
 export const CAT_KEY: Record<string, string> = {
@@ -23,5 +24,12 @@ export const CAT_KEY: Record<string, string> = {
   'Baked Products': 'baked',
 }
 
-/** A catalogue category in the reader's language; names we do not know (other sources) stay as they are. */
-export const catLabel = (t: T, c: string) => (CAT_KEY[c] ? t(`foods.cat.${CAT_KEY[c]}` as MessageKey) : c)
+/**
+ * A catalogue category in the reader's language; names we do not know (other sources) stay as they are.
+ * Chinese also knows the rest of USDA's groups (SR Legacy, FNDDS) and the Swiss database's categories.
+ */
+export const catLabel = (t: T, c: string) => {
+  if (CAT_KEY[c]) return t(`foods.cat.${CAT_KEY[c]}` as MessageKey)
+  const locale = t('meta.locale')
+  return (locale === 'zh-Hans' || locale === 'zh-Hant' ? CAT_ZH[c] : undefined) ?? c
+}

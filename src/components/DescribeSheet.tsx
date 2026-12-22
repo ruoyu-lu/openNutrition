@@ -117,7 +117,7 @@ function DescribeBody({ onClose, date, meal, initial, onDone }: { onClose: () =>
     setBusy(true)
     try {
       for (const i of chosen) {
-        if (i.food) await api('/api/v1/diary/entries', { hint: { name: i.food.name, nutrients: energyOf(i) }, body: { date, mealSlot: meal, foodId: i.food.id, amount: i.amount, unit: i.unit, sourceKind: 'search', estimated: byAi } })
+        if (i.food) await api('/api/v1/diary/entries', { hint: { name: foodName(i.food, user.locale), nutrients: energyOf(i) }, body: { date, mealSlot: meal, foodId: i.food.id, amount: i.amount, unit: i.unit, sourceKind: 'search', estimated: byAi } })
         // not in the catalogue: the AI's numbers for the whole portion, as one estimated entry
         else await api('/api/v1/diary/entries', { hint: { name: i.estimate!.name, nutrients: i.estimate!.nutrients }, body: { date, mealSlot: meal, custom: { name: i.estimate!.name, nutrients: i.estimate!.nutrients }, amount: 1, unit: 'serving', sourceKind: 'custom', estimated: true } })
       }
@@ -169,7 +169,7 @@ function DescribeBody({ onClose, date, meal, initial, onDone }: { onClose: () =>
             <div key={i.key} className="desc-row">
               {i.food ? (
                 <>
-                  <input type="checkbox" checked={i.on} onChange={(e) => set(i.key, { on: e.target.checked })} aria-label={i.food.name} />
+                  <input type="checkbox" checked={i.on} onChange={(e) => set(i.key, { on: e.target.checked })} aria-label={foodName(i.food, user.locale)} />
                   <span className="min-w-0">
                     <span className="block truncate">{foodName(i.food, user.locale)}</span>
                     <span className="block small muted truncate">“{i.line}”</span>

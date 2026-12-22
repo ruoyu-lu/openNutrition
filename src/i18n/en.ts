@@ -1880,6 +1880,19 @@ const en = {
   "tour.settings.b": "Tap your picture: goals, reminders, imports, Apple Health and how the app looks.",
   "tour.m-open.t": "Open the log sheet",
   "tour.m-open.b": "Tap the round button.",
+  "record.addTo": "Add to {meal}",
+  "cal.planLimit": "You can plan up to {n} days ahead.",
+  "foods.menu": "New",
+  "foods.addPackaged": "Add a packaged food",
+  "foods.scanAdd": "Add by barcode",
+  "nutr.prevDay": "Day before",
+  "nutr.nextDay": "Day after",
+  "stats.suppEmpty": "No supplements in this period",
+  "stats.suppEmptyHint": "Add what you take on the Supplements tab and tick it off each day: what it adds shows here.",
+  "record.foods": "{n} foods",
+  "supp.unitList": "capsule,tablet,softgel,scoop,g,ml,gummy",
+  "about.code": "Source code",
+  "about.images": "images",
 } as const
 
 export type MessageKey = keyof typeof en

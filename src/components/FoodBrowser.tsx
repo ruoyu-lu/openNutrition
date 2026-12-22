@@ -5,13 +5,14 @@
 // own products and the catalogue's categories.
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useState, useId } from 'react'
 import { useApp } from './AppProvider'
 import { SwipeRow } from './SwipeRow'
 import { FoodRow } from './FoodRow'
 import { DescribeSheet } from './DescribeSheet'
 import { FoodSheet, logLast, sheetFoodFromFood, type SheetFood } from './FoodSheet'
 import Icon from './Icon'
+import { sheetOpened } from '@/lib/client/sheetMotion'
 import { Empty, ErrorBox, NumberInput, Segmented, Sheet, Skeleton, toast, errorText, Tip } from './ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { homeHref, localISO } from '@/lib/client/format'
@@ -43,6 +44,9 @@ export function FoodBrowser({ mode, date, meal }: { mode: 'log' | 'browse'; date
   const { t } = useApp()
   const [q, setQ] = useState('')
   const [category, setCategory] = useState<string | null>(null)
+  // a category is a step in: Back (Android, the browser) goes back to the list, not off the tab
+  const catStep = useId()
+  useEffect(() => (category ? sheetOpened(catStep, () => setCategory(null)) : undefined), [category, catStep])
   const [view, setView] = useState<View>(mode === 'browse' ? 'categories' : 'recent')
   const [selected, setSelected] = useState<{ food: SheetFood; kind: string } | null>(null)
   const [quick, setQuick] = useState(false)

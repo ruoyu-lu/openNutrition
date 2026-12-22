@@ -68,11 +68,14 @@ export default function CalendarHome() {
 
   // the choice lives in the URL, changed in place: Back from a day lands on the same month and day
   const go = (d: string, m?: string) => window.history.replaceState(null, '', `/?${new URLSearchParams({ ...(d !== today ? { d } : {}), ...(m && m !== sel.slice(0, 7) ? { m } : {}) })}`.replace(/\?$/, ''))
-  const lastMonth = monthStart(addDays(today, PLAN_DAYS))
+  const lastDay = addDays(today, PLAN_DAYS)
+  const lastMonth = monthStart(lastDay)
+  // another month: a day in it is chosen with it (today in this month, else its first day), so the
+  // card under the month is always one of its days
   const step = (n: number) => {
     const m = addMonths(anchor, n)
     if (m > lastMonth) return
-    go(sel, m.slice(0, 7))
+    go(m.slice(0, 7) === today.slice(0, 7) ? today : m)
   }
   const pager = useRef<HTMLDivElement>(null)
   useSwipeNav(pager, { onPrev: () => step(-1), onNext: () => step(1), canNext: addMonths(anchor, 1) <= lastMonth })
@@ -108,18 +111,21 @@ export default function CalendarHome() {
             {cells.slice(w * 7, w * 7 + 7).map((d) => {
               const day = byDate.get(d)
               const out = d.slice(0, 7) !== anchor.slice(0, 7)
+              // beyond a week ahead: no planning there, and the day says so when tapped
+              const far = d > lastDay
               const label = [fmt.date(d, { weekday: 'long', day: 'numeric', month: 'long' }), ...(day?.logged ? conf.map((r) => `${t(`ring.short.${r.metric}` as MessageKey)} ${Math.round(ringProgress(day.values[r.metric], day.targets[r.metric]) * 100)} %`) : [t('cal.nothingLogged')])].join(', ')
               return (
                 <button
                   key={d}
                   role="gridcell"
                   aria-selected={d === sel}
+                  aria-disabled={far || undefined}
                   aria-label={label}
-                  className={'home-day' + (out ? ' out' : '') + (d === today ? ' today' : '') + (d === sel ? ' sel' : '') + (d > today ? ' future' : '')}
-                  onClick={() => (d === sel ? undefined : go(d, anchor.slice(0, 7)))}
+                  className={'home-day' + (out ? ' out' : '') + (d === today ? ' today' : '') + (d === sel ? ' sel' : '') + (d > today ? ' future' : '') + (far ? ' far' : '')}
+                  onClick={() => (far ? toast(t('cal.planLimit', { n: PLAN_DAYS })) : d === sel ? undefined : go(d, anchor.slice(0, 7)))}
                 >
                   <span className="home-n">{Number(d.slice(8))}</span>
-                  <ActivityRings rings={ringSpecs(conf, day)} size={30} animate={false} />
+                  {far ? <span className="home-far" aria-hidden="true" /> : <ActivityRings rings={ringSpecs(conf, day)} size={30} animate={false} />}
                 </button>
               )
             })}
@@ -185,8 +191,8 @@ function DayCard({ date, today }: { date: string; today: string }) {
             </div>
             <div className="home-sum-foot">
               <div>{t('nutrient.fat')}<b>{fmt.num(Math.round((totals.fat ?? 0) * 10) / 10)}{tg.fat ? ` / ${fmt.num(Math.round(tg.fat), 0)}` : ''} {fmt.gramUnit}</b></div>
-              <div>{t('home.supps')}<b>{doses.length ? `${doses.filter((d) => d.taken).length} / ${doses.length}` : '-'}</b></div>
-              <div>{t('home.micro')}<b>{microItems.length ? t('home.microOk', { n: microItems.filter((i) => i.status === 'good').length, total: microItems.length }) : '-'}</b></div>
+              <div>{t('home.supps')}<b className={doses.length ? undefined : 'none'}>{doses.length ? `${doses.filter((d) => d.taken).length} / ${doses.length}` : t('common.notLogged')}</b></div>
+              <div>{t('home.micro')}<b className={microItems.length ? undefined : 'none'}>{microItems.length ? t('home.microOk', { n: microItems.filter((i) => i.status === 'good').length, total: microItems.length }) : t('common.notLogged')}</b></div>
             </div>
           </>
         )}

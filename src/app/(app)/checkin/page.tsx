@@ -125,6 +125,7 @@ export default function CheckInPage() {
                 color="var(--orange)"
                 formatValue={(v) => fmt.num(Math.round(v), 0)}
                 formatDate={(d) => fmt.date(d, { day: 'numeric', month: 'short' })}
+                formatDay={(d) => fmt.date(d, { day: 'numeric', month: 'short' })}
                 monthName={(m) => new Intl.DateTimeFormat(intlLocale(user.locale), { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m, 15)))}
                 empty={t('insights.noData')}
                 label={t('checkin.expenditure')}
@@ -197,8 +198,8 @@ export default function CheckInPage() {
                   {(['energy', 'protein', 'carbohydrate', 'fat'] as const).map((c) => (
                     <tr key={c}>
                       <th scope="row">{t(`nutrient.${c}`)}</th>
-                      <td className="num muted">{c === 'energy' ? kcal(s.current.energy) : s.current[c] !== undefined ? `${fmt.num(s.current[c]!, 0)} g` : '–'}</td>
-                      <td className="num"><b>{c === 'energy' ? kcal(s.proposal![c]) : `${fmt.num(s.proposal![c], 0)} g`}</b></td>
+                      <td className="num muted">{c === 'energy' ? kcal(s.current.energy) : s.current[c] !== undefined ? `${fmt.num(s.current[c]!, 0)} ${fmt.gramUnit}` : '–'}</td>
+                      <td className="num"><b>{c === 'energy' ? kcal(s.proposal![c]) : `${fmt.num(s.proposal![c], 0)} ${fmt.gramUnit}`}</b></td>
                     </tr>
                   ))}
                 </tbody>
@@ -238,7 +239,7 @@ export default function CheckInPage() {
                 <label key={c} className="lrow t-row" htmlFor={'ci-' + c}>
                   <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${c}`)}</span></span>
                   <NumberInput id={'ci-' + c} value={editing[c] ?? null} onChange={(v) => setEditing((e) => (e ? { ...e, [c]: v ?? undefined } : e))} className="t-in num" />
-                  <span className="t-u">{c === 'energy' ? 'kcal' : 'g'}</span>
+                  <span className="t-u">{c === 'energy' ? fmt.energyUnit : fmt.gramUnit}</span>
                 </label>
               ))}
             </div>
@@ -266,7 +267,7 @@ function StrengthCard({ training, pace, onSlow, paceLabel }: { training: NonNull
             <span className="lrow-t">{l.key ? t(`lift.${l.key}` as MessageKey) : l.name}</span>
             <span className="lrow-s">{t('str.row', { before: fmt.weight(l.before), now: fmt.weight(l.now) })}</span>
           </span>
-          <span className={'lrow-v num ' + (l.pct <= -1 ? 'str-down' : l.pct >= 1 ? 'str-up' : '')}>{l.pct > 0 ? '+' : l.pct < 0 ? '−' : '±'}{fmt.num(Math.abs(l.pct), 1)} %</span>
+          <span className={'lrow-v num ' + (l.pct <= -1 ? 'str-down' : l.pct >= 1 ? 'str-up' : '')}>{l.pct > 0 ? '+' : l.pct < 0 ? '−' : '±'}{fmt.num(Math.abs(l.pct), 1)}{fmt.pct(0).replace(/[\d.,]/g, '')}</span>
         </div>
       ))}
       <div className={'lrow str-verdict' + (verdict === 'slipping' ? ' bad' : '')}>

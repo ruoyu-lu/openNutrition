@@ -344,7 +344,9 @@ function TargetsForm({ current, history, kj }: { current: Targets | null; histor
     <>
       <section className="sect" id="targets">
         <div className="sect-b">
-          {TARGET_FIELDS.map(([k, u]) => (
+          {TARGET_FIELDS.map(([k, unit]) => {
+            const u = unit === 'kcal' ? fmt.energyUnit : unit === 'g' ? fmt.gramUnit : unit
+            return (
             <Fragment key={k}>
             {k === 'protein' && (
               <div className="lrow">
@@ -387,14 +389,14 @@ function TargetsForm({ current, history, kj }: { current: Targets | null; histor
                 </>
               ) : (
                 <>
-                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'energy' && kj ? 'kJ' : k === 'water' ? fmt.volumeUnit : u})`} />
-                  <span className="t-u">{k === 'energy' && kj ? 'kJ' : k === 'water' ? fmt.volumeUnit : u}</span>
-                  {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? `${share(k)} %` : ''}</span>}
+                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'water' ? fmt.volumeUnit : u})`} />
+                  <span className="t-u">{k === 'water' ? fmt.volumeUnit : u}</span>
+                  {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? fmt.pct(share(k)!) : ''}</span>}
                 </>
               )}
             </label>
             </Fragment>
-          ))}
+          )})}
         </div>
         {pk ? <div className="sect-f">{t('perKg.follows')}</div> : perKg !== null && <div className="sect-f">{t('settings.proteinPerKg', { v: fmt.num(perKg, 1) })}</div>}
         {off !== null && (

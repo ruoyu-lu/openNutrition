@@ -11,7 +11,7 @@ import type { MessageKey } from '@/i18n'
 export const STATS_CARDS = ['weight', 'averages', 'calories', 'macros', 'links', 'tiles', 'heatmap', 'drinks', 'micros', 'supplements', 'patterns', 'measurements'] as const
 export type StatsCard = (typeof STATS_CARDS)[number]
 /** the cards that follow the period picker (7 days … a year): the picker sits right above the first of them */
-export const STATS_RANGED: readonly StatsCard[] = ['calories', 'macros', 'averages', 'drinks', 'micros', 'supplements']
+export const STATS_RANGED: readonly StatsCard[] = ['calories', 'macros', 'averages', 'drinks', 'micros', 'supplements', 'weight']
 
 const L = makeLayout<StatsCard>(STATS_CARDS)
 

@@ -9,6 +9,7 @@
 // Trailing points flagged `open` (today, still being logged) are drawn dashed with a hollow dot.
 import { useLayoutEffect, useRef, useState } from 'react'
 import { splitOpenTail } from '@/lib/client/chart'
+import { localISO } from '@/lib/client/format'
 
 const W = 340 // viewBox width; the svg stretches to its container, height comes from `h`
 
@@ -32,6 +33,7 @@ export function LineChart({
   formatValue,
   formatDate,
   monthName,
+  formatDay,
   empty,
   label,
 }: {
@@ -45,6 +47,8 @@ export function LineChart({
   formatValue: (v: number) => string
   formatDate: (iso: string) => string
   monthName: (m: number) => string
+  /** a day on the time axis, short ("12月1日", "1 Dec"); without it, the day and the month name */
+  formatDay?: (iso: string) => string
   empty: string
   label?: string
 }) {
@@ -111,13 +115,24 @@ export function LineChart({
         step = m * pow
         break
       }
-    for (let v0 = Math.ceil(ymin / step) * step; v0 <= ymax + 1e-9; v0 += step) {
-      const v = Math.round(v0 / step) * step || 0
+    // the lines of the scale, each with its own label: a step finer than the labels' rounding (11.5,
+    // 12, 12.5 all written "12") widens until no two say the same
+    const lines = (st: number) => {
+      const out: { v: number; txt: string }[] = []
+      for (let v0 = Math.ceil(ymin / st) * st; v0 <= ymax + 1e-9; v0 += st) {
+        const v = Math.round(v0 / st) * st || 0
+        out.push({ v, txt: formatValue(v) })
+      }
+      return out
+    }
+    let scale = lines(step)
+    for (let i = 0; i < 4 && new Set(scale.map((l) => l.txt)).size < scale.length; i++) scale = lines((step *= 2))
+    for (const { v, txt } of scale) {
       const y = Y(v)
       grid.push(
         <g key={'y' + v}>
           <line x1={P.l} y1={y} x2={W - P.r} y2={y} stroke="var(--sep-op)" strokeWidth="1" strokeDasharray="2 4" />
-          <text x={P.l - 5} y={y + 3.5} textAnchor="end" fontSize="9.5" fill="var(--label-2)">{formatValue(v)}</text>
+          <text x={P.l - 5} y={y + 3.5} textAnchor="end" fontSize="9.5" fill="var(--label-2)">{txt}</text>
         </g>,
       )
     }
@@ -133,7 +148,8 @@ export function LineChart({
       for (let i = 0; i <= 2; i++) {
         const tv = t0 + ((t1 - t0) * i) / 2
         const dd = new Date(tv)
-        ticks.push({ t: tv, txt: dd.getDate() + ' ' + monthName(dd.getMonth()), anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle' })
+        // a day as people write it: "12月1日", "1 Dec"
+        ticks.push({ t: tv, txt: formatDay ? formatDay(localISO(dd)) : dd.getDate() + ' ' + monthName(dd.getMonth()), anchor: i === 0 ? 'start' : i === 2 ? 'end' : 'middle' })
       }
     }
     const every = Math.max(1, Math.ceil(ticks.length / 7))

@@ -10,8 +10,20 @@ import { Mark } from '@/components/Logo'
 import { browserLocale } from '@/i18n/locales'
 import { DocTitle } from '@/components/DocTitle'
 
+/** The language of the person who was signed in on this device (Settings, General), else the browser's. */
+const shownLocale = (): string => {
+  try {
+    const last = localStorage.getItem('on-locale')
+    if (last) return last
+  } catch {
+    // private mode: the browser's language
+  }
+  return browserLocale()
+}
+
 export function useBrowserT(): T {
-  const locale = useSyncExternalStore(() => () => {}, browserLocale, () => 'en')
+  // "About and data sources" opened from Settings speaks the app's language, not the phone's
+  const locale = useSyncExternalStore(() => () => {}, shownLocale, () => 'en')
   // the same function for the same language, so effects that use it do not re-run every render;
   // English until the browser's language has arrived
   return useT(locale)

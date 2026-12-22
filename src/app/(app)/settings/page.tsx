@@ -53,7 +53,7 @@ export default function SettingsPage() {
   return (
     <>
       <Header title={t('settings.title')} right={<button className="nav-text font-semibold" onClick={done}>{t('common.done')}</button>} />
-      <div className="fb-search mb-4" role="search">
+      <div className="fb-search set-search mb-4" role="search">
         <span className="fb-search-i"><Icon name="magnifier" /></span>
         <input className="field" type="search" inputMode="search" enterKeyHint="search" autoCapitalize="off" placeholder={t('settings.search')} aria-label={t('settings.search')} value={q} onChange={(e) => setQ(e.target.value)} />
         {q && (

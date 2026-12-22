@@ -88,7 +88,7 @@ export default function HowPage() {
           <p className="how-f">{t('how.goalFormula')}</p>
           {pace && pace.kgPerWeek !== 0 && (
             <p className="how-v num">
-              {n(pace.kgPerWeek, 2)} kg × 7 700 ÷ 7 = <b>{pace.kgPerWeek > 0 ? '+' : '−'}{kcal(Math.abs(Math.round((pace.kgPerWeek * 7700) / 7)))}</b> {t('how.perDay')}
+              {n(pace.kgPerWeek, 2)} kg × {n(7700)} ÷ 7 = <b>{pace.kgPerWeek > 0 ? '+' : '−'}{kcal(Math.abs(Math.round((pace.kgPerWeek * 7700) / 7)))}</b> {t('how.perDay')}
             </p>
           )}
           {pace?.reached && <p className="how-v">{t('checkin.reached')}</p>}
@@ -106,12 +106,12 @@ export default function HowPage() {
           <p className="how-f">{perKg ? t('how.macrosPerKg') : t('how.macrosDefault')}</p>
           {kg && (perKg?.protein || p) && (
             <p className="how-v num">
-              {t('nutrient.protein')}: {n(perKg?.protein ?? proteinPerKg(p!.goal, p!.trainingDays), 1)} g × {n(kg, 1)} kg = <b>{n(Math.round(((perKg?.protein ?? proteinPerKg(p!.goal, p!.trainingDays)) * kg) / 5) * 5)} g</b>
+              {t('nutrient.protein')}: {n(perKg?.protein ?? proteinPerKg(p!.goal, p!.trainingDays), 1)} {fmt.gramUnit} × {n(kg, 1)} kg = <b>{n(Math.round(((perKg?.protein ?? proteinPerKg(p!.goal, p!.trainingDays)) * kg) / 5) * 5)} {fmt.gramUnit}</b>
             </p>
           )}
           {targets?.energy !== undefined && targets.protein !== undefined && targets.fat !== undefined && (
             <p className="how-v num">
-              {t('nutrient.carbohydrate')}: ({n(targets.energy)} kcal − {n(targets.protein)} × 4 − {n(targets.fat)} × 9) ÷ 4 = <b>{n(Math.max(0, Math.round((targets.energy - targets.protein * 4 - targets.fat * 9) / 4)))} g</b>
+              {t('nutrient.carbohydrate')}: ({n(targets.energy)} {fmt.energyUnit} − {n(targets.protein)} × 4 − {n(targets.fat)} × 9) ÷ 4 = <b>{n(Math.max(0, Math.round((targets.energy - targets.protein * 4 - targets.fat * 9) / 4)))} {fmt.gramUnit}</b>
             </p>
           )}
         </div>

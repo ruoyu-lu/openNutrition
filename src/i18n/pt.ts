@@ -1881,6 +1881,19 @@ const pt: Record<MessageKey, string> = {
   "tour.settings.b": "Toque na sua imagem: objetivos, lembretes, importações, Apple Saúde e aspeto.",
   "tour.m-open.t": "Abrir registar",
   "tour.m-open.b": "Toque no botão redondo.",
+  "record.addTo": "Adicionar a {meal}",
+  "cal.planLimit": "Pode planear até {n} dias de antecedência.",
+  "foods.menu": "Novo",
+  "foods.addPackaged": "Adicionar um produto embalado",
+  "foods.scanAdd": "Adicionar por código de barras",
+  "nutr.prevDay": "Dia anterior",
+  "nutr.nextDay": "Dia seguinte",
+  "stats.suppEmpty": "Sem suplementos neste período",
+  "stats.suppEmptyHint": "Adicione o que toma no separador Suplementos e marque-o todos os dias: o que fornece aparece aqui.",
+  "record.foods": "{n} alimentos",
+  "supp.unitList": "cápsula,comprimido,cápsula mole,medida,g,ml,goma",
+  "about.code": "Código-fonte",
+  "about.images": "imagens",
 }
 
 export default pt

@@ -50,7 +50,9 @@ export default function NewSupplementPage() {
   const [category, setCategory] = useState<(typeof CATS)[number]>('other')
   const [form, setForm] = useState<(typeof FORMS)[number]>('capsule')
   const [servingQty, setServingQty] = useState<number | null>(1)
-  const [servingUnit, setServingUnit] = useState('capsule')
+  // the words for a serving in the person's language ("粒", "Kapsel"): typed in as they read
+  const unitWords = t('supp.unitList').split(',')
+  const [servingUnit, setServingUnit] = useState(unitWords[0])
   const [servingWeight, setServingWeight] = useState<number | null>(null)
   const [barcode, setBarcode] = useState('')
   const [ings, setIngs] = useState<IngRow[]>([blank()])
@@ -172,7 +174,7 @@ export default function NewSupplementPage() {
           <div>
             <label className="lbl" htmlFor="s-su">{t('supp.servingUnit')}</label>
             <input id="s-su" className="field on2" value={servingUnit} onChange={(e) => setServingUnit(e.target.value)} list="serving-units" />
-            <datalist id="serving-units">{['capsule', 'tablet', 'softgel', 'scoop', 'g', 'ml', 'gummy'].map((u) => <option key={u} value={u} />)}</datalist>
+            <datalist id="serving-units">{unitWords.map((u) => <option key={u} value={u} />)}</datalist>
           </div>
           <div>
             <label className="lbl" htmlFor="s-sw">{t('supp.servingWeight')}</label>

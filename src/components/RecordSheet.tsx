@@ -137,7 +137,8 @@ function Record({ req }: { req: RecordRequest }) {
       {list && list.length > 0 && (
         <div className="rs-foot">
           <span className="rs-foot-t num">{t('record.total', { n: list.length, energy: fmt.energy(total) })}</span>
-          <button className="btn primary sm" disabled={!canSave} onClick={() => void save()}>{req.edit ? t('common.save') : t('record.add')}</button>
+          {/* editing: Save is up in the bar, once is enough (the design); adding: "Add to dinner" here too */}
+          {!req.edit && <button className="btn primary sm" disabled={!canSave} onClick={() => void save()}>{t('record.addTo', { meal: mealName })}</button>}
         </div>
       )}
     </Sheet>
@@ -239,7 +240,7 @@ function Body({ list, set, date, meal, mealName, edit, close, park }: { list: It
               <section className="sect-b">
                 <button className="lrow tap" onClick={() => void copyYesterday()}>
                   <span className="lrow-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="repeat" /></span>
-                  <span className="lrow-m"><span className="lrow-t">{t('record.copyMeal', { meal: mealName })}</span><span className="lrow-s">{t('track.entries', { n: prevMeal })}</span></span>
+                  <span className="lrow-m"><span className="lrow-t">{t('record.copyMeal', { meal: mealName })}</span><span className="lrow-s">{t('record.foods', { n: prevMeal })}</span></span>
                 </button>
               </section>
             </>

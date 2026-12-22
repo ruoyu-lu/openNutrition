@@ -80,6 +80,8 @@ export default function StatsPage() {
   const monthName = (m: number) => new Intl.DateTimeFormat(locale, { month: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, m, 15)))
   const dayName = (i: number) => new Intl.DateTimeFormat(locale, { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 9, 5 + i)))
   const short = (d: string) => fmt.date(d, { weekday: 'short', day: 'numeric', month: 'short' })
+  // a card goes by one name everywhere: on its tile, in the list and as the title of its page
+  const cardName = (id: StatsCard) => (id === 'heatmap' ? t('stats.goalHit') : t(STATS_NAME[id]))
   const metricName = (m: RingMetric) => (m === 'supplements' ? t('tab.supplements') : t(`nutrient.${m}` as MessageKey))
   const colorOf = (m: string, fallback = 'var(--acc)') => {
     const r = rings.find((x) => x.metric === m)
@@ -131,7 +133,7 @@ export default function StatsPage() {
   const heatDays: HeatDay[] = (year.data?.days ?? []).map((d) => ({ date: d.date, value: d.values[heatMetric], goal: d.targets[heatMetric], logged: d.logged }))
   const avgs = data ? (Number(range) > 90 ? data.months : data.weeks) : []
   const nothing = data && data.consistency.loggedDays === 0 && data.bodyWeights.length === 0
-  const chart = { formatDate: short, monthName, empty: t('insights.noData') }
+  const chart = { formatDate: short, monthName, formatDay: (d: string) => fmt.date(d, { day: 'numeric', month: 'short' }), empty: t('insights.noData') }
   // "2026-W37" -> "KW 37", "2026-10" -> "Okt. 2026"
   const periodName = (p: string) => {
     const w = /^(\d{4})-W(\d{1,2})$/.exec(p)
@@ -143,7 +145,7 @@ export default function StatsPage() {
   return (
     <>
       {focus ? (
-        <Header title={t(STATS_NAME[focus])} back={{ label: t('tab.insights'), to: '/stats' }} />
+        <Header title={cardName(focus)} back={{ label: t('tab.insights'), to: '/stats' }} />
       ) : (
         <Header
           title={t('tab.insights')}
@@ -190,7 +192,7 @@ export default function StatsPage() {
                   onDay={(d) => router.push(dayHref(d))}
                   monthName={monthName}
                   dayName={dayName}
-                  title={(d) => `${fmt.date(d.date)}${d.goal && d.value !== undefined ? ` · ${Math.round((d.value / d.goal) * 100)} %` : d.logged ? ` · ${t('insights.logged')}` : ''}`}
+                  title={(d) => `${fmt.date(d.date)}${d.goal && d.value !== undefined ? ` · ${fmt.pct((d.value / d.goal) * 100)}` : d.logged ? ` · ${t('insights.logged')}` : ''}`}
                   less={t('insights.less')}
                   more={t('insights.more')}
                   overIsBad={heatMetric === 'energy' || heatMetric === 'fat' || heatMetric === 'carbohydrate'}
@@ -280,7 +282,14 @@ export default function StatsPage() {
               <p className="small muted mt-2">{t('insights.combined')}</p>
             </section>
           ),
-          supplements: ranged && data.supplements.length > 0 && suppSel && (
+          supplements: data && !(ranged && data.supplements.length > 0 && suppSel) ? (
+            // nothing taken in the period: say so, and where supplements are set up
+            focus === 'supplements' && (
+              <Empty icon="pill" title={t('stats.suppEmpty')} action={<Link href="/supplements" className="btn tinted sm">{t('supp.find')}</Link>}>
+                {t('stats.suppEmptyHint')}
+              </Empty>
+            )
+          ) : ranged && suppSel && (
             <section className="card" aria-labelledby="sup-h">
               <h2 id="sup-h" className="h-ic"><Icon name="pill" />{t('insights.supplements')}</h2>
               <div className="sect-b !bg-surface-2 mb-2.5">
@@ -311,12 +320,13 @@ export default function StatsPage() {
         // days with an energy goal in the period, and those that landed within 10 % of it
         const goalDays = (year.data?.days ?? []).filter((d) => d.date >= from && d.date < to && d.logged && d.targets.energy && d.values.energy !== undefined)
         const hit = (d: (typeof goalDays)[number]) => Math.abs(d.values.energy! / d.targets.energy! - 1) <= 0.1
+        const none = <span className="stat-pin-none">{t('common.notLogged')}</span>
         const pin: Partial<Record<StatsCard, { icon: string; color: string; value: React.ReactNode; spark: number[] }>> = {
-          weight: { icon: 'scale', color: 'var(--purple)', value: lastW ? <>{fmt.num(fmt.weightValue(lastW.weightKg), 1)}<small> {fmt.weightUnit}</small></> : '–', spark: weights.map((w) => w.weightKg) },
-          calories: { icon: 'flame', color: colorOf('energy'), value: avgEnergy !== null ? <>{fmt.energyNum(avgEnergy)}<small> {fmt.energyUnit}</small></> : '–', spark: energyDays.map((d) => d.food.energy!) },
-          macros: { icon: 'wheat', color: colorOf('protein'), value: protDays.length ? <>{fmt.num(protDays.reduce((x, d) => x + d.food.protein!, 0) / protDays.length, 0)}<small> {fmt.gramUnit} {t('nutrient.protein')}</small></> : '–', spark: protDays.map((d) => d.food.protein!) },
-          drinks: { icon: 'glass', color: 'var(--rc-sky)', value: waterDays.length ? <>{fmt.num(waterDays.reduce((x, d) => x + d.water, 0) / waterDays.length / 1000, 1)}<small> l</small></> : '–', spark: waterDays.map((d) => d.water) },
-          heatmap: { icon: 'target', color: 'var(--green)', value: goalDays.length ? <>{goalDays.filter(hit).length}<small> / {goalDays.length} {t('insights.tile.days')}</small></> : '–', spark: [] },
+          weight: { icon: 'scale', color: 'var(--purple)', value: lastW ? <>{fmt.num(fmt.weightValue(lastW.weightKg), 1)}<small> {fmt.weightUnit}</small></> : none, spark: weights.map((w) => w.weightKg) },
+          calories: { icon: 'flame', color: colorOf('energy'), value: avgEnergy !== null ? <>{fmt.energyNum(avgEnergy)}<small> {fmt.energyUnit}</small></> : none, spark: energyDays.map((d) => d.food.energy!) },
+          macros: { icon: 'wheat', color: colorOf('protein'), value: protDays.length ? <>{fmt.num(protDays.reduce((x, d) => x + d.food.protein!, 0) / protDays.length, 0)}<small> {fmt.gramUnit} {t('nutrient.protein')}</small></> : none, spark: protDays.map((d) => d.food.protein!) },
+          drinks: { icon: 'glass', color: 'var(--rc-sky)', value: waterDays.length ? <>{fmt.num(waterDays.reduce((x, d) => x + d.water, 0) / waterDays.length / 1000, 1)}<small> {fmt.litreUnit}</small></> : none, spark: waterDays.map((d) => d.water) },
+          heatmap: { icon: 'target', color: 'var(--green)', value: goalDays.length ? <>{goalDays.filter(hit).length}<small> / {goalDays.length} {t('insights.tile.days')}</small></> : none, spark: [] },
         }
         const pinned = shown.filter((id) => pin[id])
         const rest = STATS_CARDS.filter((id) => !pin[id] && id !== 'links' && id !== 'patterns')
@@ -333,7 +343,7 @@ export default function StatsPage() {
                 <div className="stat-pins">
                   {pinned.map((id) => (
                     <Link key={id} href={`/stats?m=${id}`} className="stat-pin press">
-                      <span className="stat-pin-h" style={{ color: pin[id]!.color }}><Icon name={pin[id]!.icon} />{id === 'heatmap' ? t('stats.goalHit') : t(STATS_NAME[id])}<Icon name="chevronRight" /></span>
+                      <span className="stat-pin-h" style={{ color: pin[id]!.color }}><Icon name={pin[id]!.icon} />{cardName(id)}<Icon name="chevronRight" /></span>
                       <span className="stat-pin-v num">{pin[id]!.value}</span>
                       <Spark values={pin[id]!.spark} color={pin[id]!.color} />
                     </Link>
@@ -345,14 +355,14 @@ export default function StatsPage() {
               {rest.map((id) => (
                 <Link key={id} href={`/stats?m=${id}`} className="lrow tap">
                   <span className="lrow-i" style={{ '--tint': ICON[id]?.[1] ?? 'var(--grey)' } as React.CSSProperties}><Icon name={ICON[id]?.[0] ?? 'chart'} /></span>
-                  <span className="lrow-m"><span className="lrow-t">{t(STATS_NAME[id])}</span></span>
+                  <span className="lrow-m"><span className="lrow-t">{cardName(id)}</span></span>
                   <span className="lrow-c"><Icon name="chevronRight" /></span>
                 </Link>
               ))}
               {(['heatmap', 'weight', 'calories', 'macros', 'drinks'] as const).filter((id) => !pinned.includes(id)).map((id) => (
                 <Link key={id} href={`/stats?m=${id}`} className="lrow tap">
                   <span className="lrow-i" style={{ '--tint': pin[id]!.color } as React.CSSProperties}><Icon name={pin[id]!.icon} /></span>
-                  <span className="lrow-m"><span className="lrow-t">{t(STATS_NAME[id])}</span></span>
+                  <span className="lrow-m"><span className="lrow-t">{cardName(id)}</span></span>
                   <span className="lrow-c"><Icon name="chevronRight" /></span>
                 </Link>
               ))}
@@ -494,6 +504,7 @@ function WeightCard({ weights, goalInfo, user, short, monthName }: { weights: { 
         formatValue={(v) => fmt.num(v, 1)}
         formatDate={short}
         monthName={monthName}
+        formatDay={(d) => fmt.date(d, { day: 'numeric', month: 'short' })}
         empty={t('insights.noWeight')}
         label={t('insights.weight')}
       />

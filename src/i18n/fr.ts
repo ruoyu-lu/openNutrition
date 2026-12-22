@@ -1881,6 +1881,19 @@ const fr: Record<MessageKey, string> = {
   "tour.settings.b": "Touchez votre photo : objectifs, rappels, imports, Apple Santé et apparence.",
   "tour.m-open.t": "Ouvrir Noter",
   "tour.m-open.b": "Touchez le bouton rond.",
+  "record.addTo": "Ajouter au {meal}",
+  "cal.planLimit": "Vous pouvez planifier jusqu'à {n} jours à l'avance.",
+  "foods.menu": "Nouveau",
+  "foods.addPackaged": "Ajouter un produit emballé",
+  "foods.scanAdd": "Ajouter par code-barres",
+  "nutr.prevDay": "Jour précédent",
+  "nutr.nextDay": "Jour suivant",
+  "stats.suppEmpty": "Aucun complément sur cette période",
+  "stats.suppEmptyHint": "Ajoutez ce que vous prenez dans l'onglet Compléments et cochez-le chaque jour : son apport s'affiche ici.",
+  "record.foods": "{n} aliments",
+  "supp.unitList": "gélule,comprimé,capsule molle,dose,g,ml,gomme",
+  "about.code": "Code source",
+  "about.images": "images",
 }
 
 export default fr

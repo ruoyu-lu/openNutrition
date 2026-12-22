@@ -57,7 +57,7 @@ export default function NutrientSourcesPage() {
                   </span>
                   <span className="lrow-v num">
                     {amount(m.perPortion)}
-                    <span className="block small dim">{pct(m.perPortion)} %</span>
+                    <span className="block small dim">{fmt.pct(pct(m.perPortion))}</span>
                   </span>
                 </button>
               ))}
@@ -78,7 +78,7 @@ export default function NutrientSourcesPage() {
                   </span>
                   <span className="lrow-v num">
                     {amount(v)}
-                    <span className="block small dim">{pct(v)} %</span>
+                    <span className="block small dim">{fmt.pct(pct(v))}</span>
                   </span>
                 </button>
               )

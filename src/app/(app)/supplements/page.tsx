@@ -7,10 +7,10 @@ import { useApp } from '@/components/AppProvider'
 import { SwipeRow } from '@/components/SwipeRow'
 import Icon from '@/components/Icon'
 import { SupplementLabel } from '@/components/SupplementParts'
-import { Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText, Tip } from '@/components/ui'
+import { CancelBar, Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText, Tip } from '@/components/ui'
 import { nativeRemindersAvailable, syncNativeReminders } from '@/lib/client/nativeReminders'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
-import { addDays, localISO } from '@/lib/client/format'
+import { addDays, dayHref, localISO } from '@/lib/client/format'
 import { repeatIntakePayload } from '@/lib/client/supplements'
 import type { Intake, StackItem, Supplement } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
@@ -133,7 +133,10 @@ export default function SupplementsPage() {
       <Header
         title={t('supp.titleFull')}
         sub={date === localISO() ? undefined : fmt.date(date)}
-        right={<button data-tour="supp-add" className="nav-text" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('common.edit')}</button>}
+        // opened for one day (from that day in the calendar): back to it
+        back={params.get('date') ? { label: t('common.back'), to: dayHref(date) } : undefined}
+        // nothing to edit yet: the list's own "Find a product" is the way in
+        right={items.length > 0 ? <button data-tour="supp-add" className="nav-text" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('common.edit')}</button> : undefined}
       />
       {stack.error && <ErrorBox error={stack.error} onRetry={stack.reload} t={t} stale={!!stack.data} />}
 
@@ -174,7 +177,7 @@ export default function SupplementsPage() {
       <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc-ink hit" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
       {stack.loading && <Skeleton h={60} />}
       {stack.data && !items.length && (
-        <Empty icon="pill" title={t('supp.stackEmpty')} action={<button className="btn tinted sm" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('supp.find')}</button>}>
+        <Empty icon="pill" title={t('supp.stackEmpty')} action={<button data-tour={items.length ? undefined : 'supp-add'} className="btn tinted sm" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('supp.find')}</button>}>
           {t('supp.stackEmptyHint')}
         </Empty>
       )}
@@ -245,7 +248,7 @@ export default function SupplementsPage() {
 
       <FindSheet open={finding} onClose={() => setFinding(false)} onOpen={(s) => { setFinding(false); setOpen({ supplement: s, item: items.find((i) => i.supplementId === s.id) ?? null, mode: findMode }) }} />
       <ProductSheet key={(open?.supplement.id ?? 'none') + (open?.mode ?? '')} data={open} date={date} onClose={() => { setOpen(null); if (productParam) router.replace('/supplements') }} onChanged={refresh} />
-      <Sheet open={picking} onClose={() => setPicking(false)} title={t('supp.logIntake')}>
+      <Sheet open={picking} onClose={() => setPicking(false)} labelledBy="supp-log-t" head={<CancelBar id="supp-log-t" title={t('supp.logIntake')} onCancel={() => setPicking(false)} cancel={t('common.cancel')} />}>
         {items.length > 0 && (
           <section className="sect-b mb-3">
             {items.map((i) => (
@@ -317,7 +320,7 @@ function FindSheet({ open, onClose, onOpen }: { open: boolean; onClose: () => vo
     }
   }
   return (
-    <Sheet open={open} onClose={onClose} title={t('supp.find')} full>
+    <Sheet open={open} onClose={onClose} full labelledBy="supp-find-t" head={<CancelBar id="supp-find-t" title={t('supp.find')} onCancel={onClose} cancel={t('common.cancel')} />}>
       <input className="field on2 mb-3" type="search" enterKeyHint="search" autoFocus value={q} onChange={(e) => { setQ(e.target.value); setDsld(null) }} placeholder={t('supp.searchPlaceholder')} aria-label={t('supp.searchPlaceholder')} />
       {r.data && r.data.items.length > 0 && (
         <section className="sect-b mb-3">

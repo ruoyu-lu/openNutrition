@@ -992,8 +992,8 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 
 /* "How your numbers are calculated": the rule, then the same rule with your numbers */
 .how-f { font-size: 0.9375rem; line-height: 1.42; }
-.how-v { font-size: 0.875rem; line-height: 1.42; margin-top: 6px; color: var(--label-2); overflow-wrap: anywhere; }
-.how-v b { color: var(--label); font-weight: 650; }
+.how-v { font-size: 0.875rem; line-height: 1.42; margin-top: 6px; color: var(--label-2); overflow-wrap: break-word; }
+.how-v b { color: var(--label); font-weight: 650; white-space: nowrap; }
 
 /* ====================================================== look & today ==
    Settings, Look & Today and Notifications (settings/personal.tsx). */
@@ -1153,3 +1153,18 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 @keyframes sheetdown { from { transform: none; } to { transform: translateY(100%); } }
 @keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .sheet.slide-down, .scrim.closing { animation: none; } }
+/* days beyond the planning window: greyed, no rings */
+.home-day.far .home-n { color: var(--label-3); }
+.home-far { display: block; width: 30px; height: 30px; }
+/* a day at a time (Nutrients, Day): ‹ date › */
+.day-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 10px; font-size: 0.9375rem; font-weight: 600; }
+.stat-pin-none { font-size: 1rem; font-weight: 500; color: var(--label-2); }
+.home-sum-foot b.none { font-weight: 400; color: var(--label-2); }
+/* the toast drops in at the top, as the design has it: at the bottom it sat on the calendar's day
+   card, right over the supplements and micronutrients, at the moment those had just changed */
+.toast { bottom: auto; top: calc(10px + var(--sat)); animation-name: toastdrop; }
+@keyframes toastdrop { from { opacity: 0; transform: translateX(-50%) translateY(-8px); } to { opacity: 1; transform: translateX(-50%); } }
+/* Settings' search scrolls away with the list, as in the iPhone's Settings: kept on top it hid the
+   first group's title under it */
+.fb-search.set-search { position: relative; top: auto; }
+.fb-search.set-search::before { display: none; }

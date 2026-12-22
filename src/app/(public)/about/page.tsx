@@ -25,14 +25,14 @@ export default function AboutPage() {
               <span className="lrow-s">{s.license.attribution}</span>
               <span className="lrow-s">
                 {t('common.licence')}: {s.license.url ? <a href={s.license.url} target="_blank" rel="noreferrer noopener">{s.license.name}</a> : s.license.name}
-                {s.license.imageLicense ? ` · images ${s.license.imageLicense}` : ''}
+                {s.license.imageLicense ? ` · ${t('about.images')} ${s.license.imageLicense}` : ''}
               </span>
             </span>
           </div>
         ))}
       </section>
       <p className="small muted mb-2">
-        Source code: <a href="https://github.com/DuarteSantos8/openNutrition" target="_blank" rel="noreferrer noopener">github.com/DuarteSantos8/openNutrition</a> · AGPL-3.0-or-later
+        {t('about.code')}: <a href="https://github.com/DuarteSantos8/openNutrition" target="_blank" rel="noreferrer noopener">github.com/DuarteSantos8/openNutrition</a> · AGPL-3.0-or-later
       </p>
       <Link href="/privacy" className="text-acc-ink hit">{t('about.privacy')}</Link>
     </PublicShell>

@@ -1881,6 +1881,19 @@ const es: Record<MessageKey, string> = {
   "tour.settings.b": "Toca tu foto: objetivos, recordatorios, importaciones, Apple Salud y apariencia.",
   "tour.m-open.t": "Abre el registro",
   "tour.m-open.b": "Toca el botón redondo.",
+  "record.addTo": "Añadir a {meal}",
+  "cal.planLimit": "Puedes planificar hasta {n} días por adelantado.",
+  "foods.menu": "Nuevo",
+  "foods.addPackaged": "Añadir un producto envasado",
+  "foods.scanAdd": "Añadir por código de barras",
+  "nutr.prevDay": "Día anterior",
+  "nutr.nextDay": "Día siguiente",
+  "stats.suppEmpty": "Sin suplementos en este periodo",
+  "stats.suppEmptyHint": "Añade lo que tomas en la pestaña Suplementos y márcalo cada día: lo que aporta aparece aquí.",
+  "record.foods": "{n} alimentos",
+  "supp.unitList": "cápsula,comprimido,perla,cacito,g,ml,gominola",
+  "about.code": "Código fuente",
+  "about.images": "imágenes",
 }
 
 export default es

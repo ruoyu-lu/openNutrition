@@ -190,6 +190,7 @@ export function MeasurementsCard({ short, monthName }: { short: (d: string) => s
               formatValue={(v) => fmt.num(v, 1)}
               formatDate={short}
               monthName={monthName}
+              formatDay={(d) => fmt.date(d, { day: 'numeric', month: 'short' })}
               empty={t('measure.empty')}
               label={label(open)}
             />

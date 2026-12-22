@@ -443,7 +443,7 @@ function RingsExplained({ open, onClose, day }: { open: boolean; onClose: () => 
                 <span className="lrow-t">{t(i === 0 ? 'rings.outer' : i === conf.length - 1 ? 'rings.inner' : 'rings.middle')} · {r.metric === 'supplements' ? t('tab.supplements') : t(`nutrient.${r.metric}` as MessageKey)}</span>
                 <span className="lrow-s num">{fmtV(r.metric, v)}{g ? ` / ${fmtV(r.metric, g)}` : ` · ${t('rings.noGoal')}`}</span>
               </span>
-              {pct !== null && <span className="lrow-v num">{pct} %</span>}
+              {pct !== null && <span className="lrow-v num">{fmt.pct(pct)}</span>}
             </div>
           )
         })}

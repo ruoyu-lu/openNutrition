@@ -1881,6 +1881,19 @@ const de: Record<MessageKey, string> = {
   "tour.settings.b": "Tippe auf dein Bild: Ziele, Erinnerungen, Importe, Apple Health und das Aussehen.",
   "tour.m-open.t": "Erfassen öffnen",
   "tour.m-open.b": "Tippe auf den runden Knopf.",
+  "record.addTo": "Zu {meal} hinzufügen",
+  "cal.planLimit": "Du kannst bis zu {n} Tage im Voraus planen.",
+  "foods.menu": "Neu",
+  "foods.addPackaged": "Verpacktes Lebensmittel hinzufügen",
+  "foods.scanAdd": "Per Strichcode hinzufügen",
+  "nutr.prevDay": "Tag davor",
+  "nutr.nextDay": "Tag danach",
+  "stats.suppEmpty": "Keine Supplements in diesem Zeitraum",
+  "stats.suppEmptyHint": "Füge im Tab Supplements hinzu, was du nimmst, und hake es täglich ab: Was es beiträgt, erscheint hier.",
+  "record.foods": "{n} Lebensmittel",
+  "supp.unitList": "Kapsel,Tablette,Weichkapsel,Messlöffel,g,ml,Gummi",
+  "about.code": "Quellcode",
+  "about.images": "Bilder",
 }
 
 export default de

@@ -226,6 +226,17 @@ const FOCUSABLE = 'a[href], button:not([disabled]), input:not([disabled]):not([t
  * tells how much of the screen the keyboard covers. `full` gives it a fixed tall height, for
  * search sheets whose results must appear right under the field instead of below the keyboard.
  */
+/** The iOS bar of a sheet with nothing to confirm: Cancel, the title, and room to balance it. */
+export function CancelBar({ title, onCancel, cancel, id }: { title: ReactNode; onCancel: () => void; cancel: string; id?: string }) {
+  return (
+    <>
+      <button type="button" className="sheet-bar-b" onClick={onCancel}>{cancel}</button>
+      <span className="sheet-bar-t" id={id}>{title}</span>
+      <span aria-hidden="true" />
+    </>
+  )
+}
+
 export function Sheet({ open, onClose, title, children, labelledBy, full, head }: { open: boolean; onClose: () => void; title?: ReactNode; children: ReactNode; labelledBy?: string; full?: boolean; /** an iOS-style bar (Cancel · title · Done) in place of the plain title */ head?: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
   const scrimRef = useRef<HTMLDivElement>(null)

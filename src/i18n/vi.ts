@@ -1878,6 +1878,19 @@ const vi: Record<MessageKey, string> = {
   "tour.settings.b": "Chạm ảnh đại diện: mục tiêu, nhắc nhở, nhập dữ liệu, Apple Health và giao diện.",
   "tour.m-open.t": "Mở bảng ghi",
   "tour.m-open.b": "Chạm nút tròn.",
+  "record.addTo": "Thêm vào {meal}",
+  "cal.planLimit": "Bạn có thể lên kế hoạch trước tối đa {n} ngày.",
+  "foods.menu": "Tạo mới",
+  "foods.addPackaged": "Thêm thực phẩm đóng gói",
+  "foods.scanAdd": "Thêm bằng mã vạch",
+  "nutr.prevDay": "Ngày trước",
+  "nutr.nextDay": "Ngày sau",
+  "stats.suppEmpty": "Không có thực phẩm bổ sung trong khoảng này",
+  "stats.suppEmptyHint": "Thêm những gì bạn dùng ở thẻ Thực phẩm bổ sung và đánh dấu mỗi ngày: phần bổ sung sẽ hiện ở đây.",
+  "record.foods": "{n} món",
+  "supp.unitList": "viên nang,viên nén,viên nang mềm,muỗng,g,ml,kẹo dẻo",
+  "about.code": "Mã nguồn",
+  "about.images": "hình ảnh",
 }
 
 export default vi

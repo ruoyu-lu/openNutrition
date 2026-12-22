@@ -8,7 +8,8 @@ import Icon from '@/components/Icon'
 import { Bar, ErrorBox, Header, NumberInput, Section, Segmented, Skeleton, errorText, toast } from '@/components/ui'
 import { api, useApi } from '@/lib/client/api'
 import type { User } from '@/lib/client/types'
-import { addDays, localISO } from '@/lib/client/format'
+import { addDays, dayHref, localISO } from '@/lib/client/format'
+import { useSearchParams } from 'next/navigation'
 import type { MessageKey } from '@/i18n'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientGroup } from '@/lib/nutrients/registry'
 
@@ -42,9 +43,16 @@ const SECTIONS: { key: string; groups: NutrientGroup[] }[] = [
 
 export default function NutrientsPage() {
   const { t, fmt } = useApp()
-  const [range, setRange] = useState<'1' | '7' | '30'>('7')
-  // a day is today so far; a week or a month stops at yesterday, as today is not over yet
-  const to = range === '1' ? localISO() : addDays(localISO(), -1)
+  const params = useSearchParams()
+  const today = localISO()
+  // opened for one day (from that day in the calendar): that day, and Back returns to it
+  const asked = params.get('date')
+  const forDay = !!asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) && asked <= today ? asked : null
+  const [range, setRange] = useState<'1' | '7' | '30'>(forDay ? '1' : '7')
+  // the day shown under "Day": today, or any day before it with the arrows
+  const [day, setDay] = useState(forDay ?? today)
+  // a day is that day; a week or a month stops at yesterday, as today is not over yet
+  const to = range === '1' ? day : addDays(today, -1)
   const from = addDays(to, -(Number(range) - 1))
   const r = useApi<{ days: number; items: Item[] }>(`/api/v1/analytics/nutrients?from=${from}&to=${to}`)
   const [open, setOpen] = useState<string | null>(null)
@@ -57,10 +65,17 @@ export default function NutrientsPage() {
 
   return (
     <>
-      <Header title={t('tab.nutrients')} />
+      <Header title={t('tab.nutrients')} back={forDay ? { label: t('common.back'), to: dayHref(forDay) } : undefined} />
       <div className="mb-3">
         <Segmented value={range} onChange={setRange} options={[{ value: '1', label: t('nutr.day') }, { value: '7', label: t('nutr.weekShort') }, { value: '30', label: t('nutr.monthShort') }]} />
       </div>
+      {range === '1' && (
+        <div className="day-pager">
+          <button type="button" className="iconbtn plain" onClick={() => setDay(addDays(day, -1))} aria-label={t('nutr.prevDay')}><Icon name="chevronLeft" /></button>
+          <span className="num" aria-live="polite">{fmt.date(day, { month: 'long', day: 'numeric', weekday: 'long' })}{day === today ? ` · ${t('common.today')}` : ''}</span>
+          <button type="button" className="iconbtn plain" onClick={() => setDay(addDays(day, 1))} disabled={day >= today} aria-label={t('nutr.nextDay')}><Icon name="chevronRight" /></button>
+        </div>
+      )}
       {r.error && <ErrorBox error={r.error} onRetry={r.reload} t={t} />}
       {!r.data && !r.error && <><Skeleton h={80} /><Skeleton h={200} /></>}
       {r.data && r.data.days === 0 && <p className="muted small px-1">{t('nutr.noDays')}</p>}
@@ -96,7 +111,7 @@ export default function NutrientsPage() {
                   <span className="lrow-v num">
                     {/* no food stated it: unknown, not zero (a "0 µg" read like you ate none) */}
                     {i.status === 'unknown' && i.coverage === 0 && i.avgSupp <= 0 ? <span className="dim">–</span> : amount(i.avg, i.unit)}
-                    <span className="block small" style={{ color: COLOR[i.status] }}>{t(`nutr.status.${i.status}` as MessageKey)}{i.status === 'unknown' ? '' : ` ${i.pct}%`}</span>
+                    <span className="block small" style={{ color: COLOR[i.status] }}>{t(`nutr.status.${i.status}` as MessageKey)}{i.status === 'unknown' ? '' : ` ${fmt.pct(i.pct)}`}</span>
                   </span>
                 </button>
                 {open === i.code && <OwnReference key={`${i.code}-${i.reference}`} item={i} amount={amount} onSaved={r.reload} />}

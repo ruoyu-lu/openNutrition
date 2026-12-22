@@ -7,8 +7,9 @@
 // slide (inert, out of reach of focus, taps and the edge swipe) and then removed for good.
 //
 // Back: an open sheet has a history entry of its own (the same address, `__sheet` in its state).
-// Back pops it and the sheet closes; a sheet closed any other way takes its entry back off. An entry
-// left behind (the sheet closed by a step that went to another screen) is stepped over.
+// Back pops it and the sheet closes. A sheet closed any other way (Cancel, Save, a step that goes to
+// another screen) leaves its entry where it is: taking it off with a Back of our own would race the
+// navigation that closed it. Back later steps over such an entry by itself, so it costs no press.
 
 export const CLOSE_MS = 300
 
@@ -48,6 +49,14 @@ const stateId = (): string | null => {
   return typeof s?.__sheet === 'string' ? s.__sheet : null
 }
 
+// what waits for Back to land (a screen to open once the sheet's entry is gone)
+let waiting: (() => void)[] = []
+const settle = () => {
+  const w = waiting
+  waiting = []
+  w.forEach((f) => f())
+}
+
 function onPop() {
   const here = stateId()
   // every sheet above the entry we landed on closes (normally just the top one)
@@ -56,8 +65,37 @@ function onPop() {
     const [e] = open.splice(i, 1)
     e.close()
   }
-  // an entry whose sheet is gone (it closed by leaving for another screen): step over it
-  if (here && !open.some((e) => e.id === here)) window.history.back()
+  // an entry whose sheet is gone (closed by Cancel or Save): step over it
+  if (here && !open.some((e) => e.id === here)) return window.history.back()
+  settle()
+}
+
+/**
+ * Runs `fn` once a Back under way has landed on an entry of a screen (past sheet entries), or at
+ * once-ish when there is no Back to wait for. For a screen to open from a sheet, or a sheet to come
+ * back to a screen, without racing the history.
+ */
+export function whenSettled(fn: () => void, ms = 700) {
+  let done = false
+  const run = () => {
+    if (done) return
+    done = true
+    fn()
+  }
+  waiting.push(run)
+  window.setTimeout(() => {
+    waiting = waiting.filter((f) => f !== run)
+    run()
+  }, ms)
+}
+
+/** Closes the sheet on top the way Back does, taking its entry off. False when it has none to take. */
+export function backOutOfSheet(): boolean {
+  if (typeof window === 'undefined') return false
+  const here = stateId()
+  if (!here || !open.some((e) => e.id === here)) return false
+  window.history.back()
+  return true
 }
 
 /** A sheet opened: give it an entry, so Back closes it. Returns what to call when it closes. */
@@ -84,13 +122,10 @@ export function sheetOpened(id: string, close: () => void): () => void {
     const i = open.indexOf(entry)
     if (i < 0) return // closed by Back: its entry is gone already
     open.splice(i, 1)
-    // closed another way: its entry goes too, if it is still the one we are on
+    // closed another way: the entry stays, and Back steps over it (onPop)
     leaving.set(
       id,
-      window.setTimeout(() => {
-        leaving.delete(id)
-        if (stateId() === id) window.history.back()
-      }, 0),
+      window.setTimeout(() => leaving.delete(id), 0),
     )
   }
 }

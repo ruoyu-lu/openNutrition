@@ -4,7 +4,7 @@
 // portion; nothing is saved until "Add" / "Save", so a meal can be put together, changed and
 // checked first. Edit mode saves the difference: changed portions, removed foods, new ones.
 import { useRouter } from 'next/navigation'
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useApp } from './AppProvider'
 import Icon from './Icon'
 import { FoodSheet, sheetFoodFromEntry, sheetFoodFromFood, type SheetFood } from './FoodSheet'
@@ -14,6 +14,7 @@ import { defaultMeal } from './AddSheet'
 import { Segmented, Sheet, Skeleton, toast, errorText } from './ui'
 import { portionFor, stepFor, unitOptions } from './units'
 import { api, invalidate, useApi } from '@/lib/client/api'
+import { backOutOfSheet, whenSettled } from '@/lib/client/sheetMotion'
 import { closeRecord, parkRecord, useRecordRequest, type RecordRequest } from '@/lib/client/record'
 import { bumpAmount, recordDiff } from '@/lib/client/recordDiff'
 import { addDays, localISO, relDay } from '@/lib/client/format'
@@ -67,8 +68,10 @@ function Record({ req }: { req: RecordRequest }) {
   const [open, setOpen] = useState(true)
 
   const dirty = items !== null || (!req.edit ? false : meal !== req.meal)
+  // left for the scanner or the camera with its list kept aside: nothing to confirm
+  const parked = useRef(false)
   const close = () => {
-    if (dirty && !window.confirm(t('record.discard'))) return
+    if (dirty && !parked.current && !window.confirm(t('record.discard'))) return
     setOpen(false)
     closeRecord()
   }
@@ -132,7 +135,10 @@ function Record({ req }: { req: RecordRequest }) {
       {req.edit && !list ? (
         <div className="mt-4"><Skeleton h={56} /><Skeleton h={56} /></div>
       ) : (
-        <Body list={list ?? []} set={set} date={date} meal={meal} mealName={mealName} edit={!!req.edit} close={() => { setOpen(false); closeRecord() }} park={() => parkRecord({ date, meal, edit: req.edit ? true : undefined, items: list ?? [] })} />
+        <Body list={list ?? []} set={set} date={date} meal={meal} mealName={mealName} edit={!!req.edit} close={() => { setOpen(false); closeRecord() }} park={() => {
+            parked.current = true
+            parkRecord({ date, meal, edit: req.edit ? true : undefined, items: list ?? [] })
+          }} />
       )}
       {list && list.length > 0 && (
         <div className="rs-foot">
@@ -185,8 +191,11 @@ function Body({ list, set, date, meal, mealName, edit, close, park }: { list: It
   // back when they are done (lib/client/record.ts)
   const go = (path: string) => {
     park()
+    const to = () => router.push(`${path}?date=${date}&meal=${meal}&from=record`)
+    // the sheet goes the way Back takes it, so its entry is gone before the next screen's comes
+    if (backOutOfSheet()) return whenSettled(to)
     close()
-    router.push(`${path}?date=${date}&meal=${meal}&from=record`)
+    to()
   }
 
   return (

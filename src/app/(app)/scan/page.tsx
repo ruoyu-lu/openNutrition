@@ -11,6 +11,7 @@ import { FoodSheet, sheetFoodFromFood, type SheetFood } from '@/components/FoodS
 import Icon from '@/components/Icon'
 import { Header } from '@/components/ui'
 import { api, ApiError } from '@/lib/client/api'
+import { whenSettled } from '@/lib/client/sheetMotion'
 import { goBack, homeHref, localISO } from '@/lib/client/format'
 import { openRecord, resumeRecord } from '@/lib/client/record'
 import { normalizeBarcode, type BarcodeFormat } from '@/lib/barcode'
@@ -34,7 +35,8 @@ export default function ScanPage() {
   const fromRecord = params.get('from') === 'record'
   const toSheet = (add?: unknown) => {
     goBack(router, homeHref(date))
-    resumeRecord({ date, meal }, add)
+    // the sheet comes back once the screen under it is there again
+    whenSettled(() => resumeRecord({ date, meal }, add))
   }
   const toSearch = () => {
     if (fromRecord) return toSheet()

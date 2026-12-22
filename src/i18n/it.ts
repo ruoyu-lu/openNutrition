@@ -1123,7 +1123,7 @@ const it: Record<MessageKey, string> = {
   'insights.tile.days': 'giorni',
   'insights.tile.avgEnergy': 'Media',
   'insights.tile.weight': 'Variazione di peso',
-  'insights.heatmap': 'Obiettivi (ultimi 12 mesi)',
+  "insights.heatmap": "Obiettivo calorico raggiunto",
   'insights.less': 'Meno',
   'insights.over': 'ben oltre',
   'insights.more': 'Obiettivo raggiunto',

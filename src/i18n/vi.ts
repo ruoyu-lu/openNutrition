@@ -1085,7 +1085,7 @@ const vi: Record<MessageKey, string> = {
   'insights.tile.days': 'ngày',
   'insights.tile.avgEnergy': 'Trung bình',
   'insights.tile.weight': 'Thay đổi cân nặng',
-  'insights.heatmap': 'Mục tiêu (12 tháng qua)',
+  "insights.heatmap": "Đạt mục tiêu calo",
   'insights.less': 'Ít hơn',
   'insights.over': 'vượt nhiều',
   'insights.more': 'Đạt mục tiêu',

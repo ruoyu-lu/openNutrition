@@ -1122,7 +1122,7 @@ const en = {
   'insights.tile.days': 'days',
   'insights.tile.avgEnergy': 'Average',
   'insights.tile.weight': 'Weight change',
-  'insights.heatmap': 'Goals (last 12 months)',
+  "insights.heatmap": "Energy goal met",
   'insights.less': 'Less',
   'insights.over': 'well over',
   'insights.more': 'Goal reached',

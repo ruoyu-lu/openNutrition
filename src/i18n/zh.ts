@@ -1128,7 +1128,7 @@ const zh: Record<MessageKey, string> = {
   'insights.tile.days': '天',
   'insights.tile.avgEnergy': '平均值',
   'insights.tile.weight': '体重变化',
-  'insights.heatmap': '目标（近 12 个月）',
+  "insights.heatmap": "热量目标达成",
   'insights.less': '较少',
   'insights.over': '远超',
   'insights.more': '达成目标',

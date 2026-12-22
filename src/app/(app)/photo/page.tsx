@@ -11,6 +11,7 @@ import { FoodPicker } from '@/components/FoodPicker'
 import Icon from '@/components/Icon'
 import { DatePill, ErrorBox, Header, NumberInput, Skeleton, toast, errorText } from '@/components/ui'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
+import { whenSettled } from '@/lib/client/sheetMotion'
 import { goBack, homeHref, localISO, relDay } from '@/lib/client/format'
 import { dropParked, hasParked, openRecord, resumeRecord } from '@/lib/client/record'
 import { nutrientsFor } from '@/lib/nutrients/calc'
@@ -97,8 +98,7 @@ export default function PhotoPage() {
   const fromRecord = params.get('from') === 'record'
   const toSheet = () => {
     goBack(router, homeHref(date))
-    if (fromRecord) resumeRecord({ date, meal })
-    else openRecord({ date, meal })
+    whenSettled(() => (fromRecord ? resumeRecord({ date, meal }) : openRecord({ date, meal })))
   }
   const [preview, setPreview] = useState<string | null>(null)
   const [busy, setBusy] = useState(false)

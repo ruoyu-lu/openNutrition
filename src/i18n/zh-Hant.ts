@@ -1100,7 +1100,7 @@ const zhHant: Record<MessageKey, string> = {
   'insights.tile.days': '天',
   'insights.tile.avgEnergy': '平均',
   'insights.tile.weight': '體重變化',
-  'insights.heatmap': '目標達成（最近 12 個月）',
+  "insights.heatmap": "熱量目標達成",
   'insights.less': '較少',
   'insights.over': '大幅超標',
   'insights.more': '已達成目標',

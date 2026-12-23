@@ -13,6 +13,7 @@ import { useApp } from '@/components/AppProvider'
 import { FatBar } from '@/components/FatBar'
 import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import { openRecord } from '@/lib/client/record'
+import { orderedCodes } from '@/lib/client/supplementNutrients'
 import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
 import { DayNote } from '@/components/DayNote'
@@ -60,6 +61,11 @@ export default function DayPage() {
   const totals = day.data?.totals.combined
   const sums = totals?.totals ?? {}
   const doses = (stack.data?.items ?? []).flatMap((i) => i.today.doses)
+  const suppTotals = day.data?.totals.supplements.totals ?? {}
+  const suppLine = orderedCodes(suppTotals)
+    .slice(0, 2)
+    .map((c) => (c === 'energy' ? fmt.energy(suppTotals[c]!) : `${t(`nutrient.${c}` as MessageKey)} ${fmt.nutrient(c, suppTotals[c]!)}`))
+    .join(' · ')
   const values: RingValues = {
     values: { energy: sums.energy, protein: sums.protein, carbohydrate: sums.carbohydrate, fat: sums.fat, fibre: sums.fibre, supplements: doses.length ? doses.filter((d) => d.taken).length : undefined },
     targets: { energy: tg?.energy, protein: tg?.protein, carbohydrate: tg?.carbohydrate, fat: tg?.fat, fibre: tg?.fibre, supplements: doses.length || undefined },
@@ -230,7 +236,11 @@ export default function DayPage() {
         </Link>
         <Link className="lrow tap" href={`/supplements?date=${date}`} data-tour="today-supps">
           <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="pill" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('day.suppsAndMeds')}</span></span>
+          <span className="lrow-m">
+            <span className="lrow-t">{t('day.suppsAndMeds')}</span>
+            {/* what the doses taken added to the day's totals */}
+            {suppLine && <span className="lrow-s truncate">{t('day.suppsAdded', { what: suppLine })}</span>}
+          </span>
           <span className="lrow-v num muted">{doses.length ? t('day.suppsTaken', { n: doses.filter((d) => d.taken).length, total: doses.length }) : t('common.notLogged')}</span>
           <span className="lrow-c"><Icon name="chevronRight" /></span>
         </Link>

@@ -1919,6 +1919,20 @@ const de: Record<MessageKey, string> = {
   "stats.change": "Veränderung im Zeitraum",
   "stats.dailyShare": "{g} pro Tag · {pct}",
   "side.log": "Essen eintragen",
+  "supp.tapHint": "Tippe auf eine Dosis, um sie als genommen zu markieren, nochmal tippen nimmt sie zurück. Ihre Nährstoffe zählen zum Tag.",
+  "supp.noNutrients": "keine Nährwerte",
+  "supp.perDose": "Jede Dosis zählt",
+  "supp.perDoseNone": "Noch keine Nährwerte eingetragen, daher ändert die Einnahme die Nährstoffe des Tages nicht.",
+  "supp.fillNutrients": "Nährwerte eintragen",
+  "supp.editNutrients": "Nährwerte bearbeiten",
+  "supp.extraDose": "Eine weitere Dosis eintragen",
+  "supp.nutritionPerServing": "Nährwerte pro Portion",
+  "supp.nutritionHint": "Übernimm die Werte pro Portion vom Etikett; lass ein Feld leer, wenn das Etikett nichts sagt. Jede Einnahme zählt diese Werte mal Portionen zum Tag.",
+  "supp.moreNutrients": "Vitamine, Mineralstoffe und mehr",
+  "supp.otherIngredients": "Weitere Zutaten",
+  "supp.otherIngredientsHint": "Für alles, was oben kein Nährstoff ist (ein Pflanzenextrakt), oder ein Mineral, das nur als Gewicht seiner chemischen Form angegeben ist.",
+  "supp.doubleCountHint": "Wenn du dieses Proteinpulver auch als Essen einträgst, zählt es doppelt: behalte eins, oder schalte unten „Nährstoffe zur Tagessumme zählen“ aus.",
+  "day.suppsAdded": "zählt {what}",
 }
 
 export default de

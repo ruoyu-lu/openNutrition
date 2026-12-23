@@ -1926,6 +1926,20 @@ const zh: Record<MessageKey, string> = {
   "stats.change": "这段时间变化",
   "stats.dailyShare": "日均 {g} · {pct}",
   "side.log": "记录食物",
+  "supp.tapHint": "点一下就算服用，再点一下撤销。服用后营养成分计入当天。",
+  "supp.noNutrients": "没有营养数据",
+  "supp.perDose": "每次服用计入",
+  "supp.perDoseNone": "还没有填营养成分，服用后不会改变当天的营养。",
+  "supp.fillNutrients": "填写营养成分",
+  "supp.editNutrients": "编辑营养成分",
+  "supp.extraDose": "计划外再记一次",
+  "supp.nutritionPerServing": "营养成分（每份）",
+  "supp.nutritionHint": "照标签上每份的数值填写，标签没写的就空着。每次服用按份数计入当天营养。",
+  "supp.moreNutrients": "维生素、矿物质和其他",
+  "supp.otherIngredients": "其他配料",
+  "supp.otherIngredientsHint": "上面没有的成分（比如草本提取物），或只标了化学形式重量的矿物质，填在这里。",
+  "supp.doubleCountHint": "如果同一份蛋白粉也记在饮食里，会算两次：只留一边，或者关掉下面的“营养素计入每日总量”。",
+  "day.suppsAdded": "计入 {what}",
 }
 
 export default zh

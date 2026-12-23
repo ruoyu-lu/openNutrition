@@ -48,7 +48,8 @@ test('#16 own supplements can be edited and deleted', async ({ page }) => {
   await page.goto(`/supplements/new?edit=${id}`)
   await expect(page.getByRole('heading', { name: 'Edit supplement' })).toBeVisible()
   await expect(page.locator('#s-name')).toHaveValue('Multi')
-  await expect(page.getByLabel('Ingredient', { exact: true }).first()).toHaveValue('Vitamin C')
+  // a declared nutrient is filled into the nutrition table, in its own unit
+  await expect(page.getByLabel('Vitamin C', { exact: true })).toHaveValue('80')
   await page.locator('#s-name').fill('Multi Plus')
   await page.getByRole('button', { name: 'Save', exact: true }).click()
   await expect(page).toHaveURL(/\/supplements\?product=/)

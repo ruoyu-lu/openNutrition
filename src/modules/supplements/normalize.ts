@@ -185,3 +185,11 @@ export function guessCategory(name: string, productType: string | null, ingredie
   if (/magnesium|zinc|calcium|iron|potassium/.test(s)) return 'mineral'
   return 'other'
 }
+
+/** Names of protein powders, in the languages people log them in. */
+export const PROTEIN_POWDER = /whey|casein|protein powder|protein isolate|乳清|酪蛋白|蛋白粉|Molke/i
+
+/** A protein powder: by its category, or by its name. */
+export function isProteinPowder(s: { category?: string; name: string; brand?: string | null }): boolean {
+  return s.category === 'protein' || PROTEIN_POWDER.test(`${s.brand ?? ''} ${s.name}`)
+}

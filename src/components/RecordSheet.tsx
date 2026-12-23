@@ -195,7 +195,7 @@ function Body({ list, set, date, meal, mealName, edit, close, park }: { list: It
       toast(errorText(e, t), true)
     }
   }
-  // the scanner and the camera are screens of their own: the sheet waits, with its list, and comes
+  // the scanner is a screen of its own (meal photos went in Dec 2026; the MCP tools log meals now): the sheet waits, with its list, and comes
   // back when they are done (lib/client/record.ts)
   const go = (path: string) => {
     park()
@@ -245,7 +245,6 @@ function Body({ list, set, date, meal, mealName, edit, close, park }: { list: It
           {q && <button onClick={() => setQ('')} aria-label={t('common.clear')}><Icon name="xmark" /></button>}
         </span>
         <button className="rs-search-b" onClick={() => go('/scan')} aria-label={t('dash.quick.scan')}><Icon name="barcode" /></button>
-        <button className="rs-search-b" onClick={() => go('/photo')} aria-label={t('dash.quick.photo')}><Icon name="camera" /></button>
       </div>
       {q.trim().length >= 2 && (
         <button className="rs-ai press" onClick={() => setDescribe(true)}>

@@ -2,52 +2,23 @@
 // Vitamins and minerals: your average over a week or a month against the reference for someone of
 // your sex and age. A food that does not state a nutrient counts as 0; when such foods are more than a
 // tenth of what you ate, the amount is a lower bound ("≥ 35 mg") and short of the reference it is
-// "maybe low". The foods without it are named either way, when you open the row.
+// "maybe low". A row opens the nutrient's own page (what it does, too little and too much, where to
+// get it, and your numbers for the period shown).
 import Link from 'next/link'
-import { Fragment, useState } from 'react'
+import { useState } from 'react'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
-import { Bar, ErrorBox, Header, NumberInput, Section, Segmented, Skeleton, errorText, toast } from '@/components/ui'
-import { api, useApi } from '@/lib/client/api'
-import type { User } from '@/lib/client/types'
+import { Bar, ErrorBox, Header, Section, Segmented, Skeleton } from '@/components/ui'
+import { useApi } from '@/lib/client/api'
+import { STATUS_COLOR as COLOR, STATUS_ORDER as ORDER, type NutrientItem as Item, type NutrientReport, type NutrientStatus as Status } from '@/lib/client/nutrients'
 import { addDays, dayHref, localISO } from '@/lib/client/format'
 import { useSearchParams } from 'next/navigation'
 import type { MessageKey } from '@/i18n'
 import { FatBar } from '@/components/FatBar'
 import type { NutrientGroup } from '@/lib/nutrients/registry'
 
-type Status = 'low' | 'close' | 'good' | 'high' | 'maybe' | 'unsure' | 'none'
-interface Item {
-  /** a nutrient, or one of the fats' own rows (omega3_epa_dha: EPA and DHA together) */
-  code: string
-  unit: string
-  group: NutrientGroup
-  avg: number
-  avgFood: number
-  avgSupp: number
-  /** null: an amount without a reference (mono- and polyunsaturated fat) */
-  reference: number | null
-  standard: number | null
-  own: boolean
-  /** your own reference can be set (the reference intakes; not the fats' limits) */
-  adjustable: boolean
-  ul: number | null
-  limit: boolean
-  pct: number | null
-  coverage: number
-  status: Status
-  sources: { name: string; share: number }[]
-  /** foods without this nutrient brought over 10 % of the energy: the amount is "at least" */
-  incomplete: boolean
-  /** foods eaten in the range that do not state this nutrient (counted as 0), most often eaten first */
-  missingCount: number
-  missing: { name: string; times: number }[]
-}
-
-const ORDER: Status[] = ['low', 'high', 'close', 'maybe', 'unsure', 'good', 'none']
-const COLOR: Record<Status, string> = { low: 'var(--orange)', close: 'var(--yellow)', good: 'var(--green)', high: 'var(--red)', maybe: 'var(--grey)', unsure: 'var(--grey)', none: 'var(--label-2)' }
-
 const RANGE_KEY = 'on.nutrients.range'
+const DAY_KEY = 'on.nutrients.day'
 
 const SECTIONS: { key: string; groups: NutrientGroup[] }[] = [
   { key: 'vitamin', groups: ['vitamin'] },
@@ -78,12 +49,24 @@ export default function NutrientsPage() {
     }
   }
   // the day shown under "Day": today, or any day before it with the arrows
-  const [day, setDay] = useState(forDay ?? today)
+  // kept for the visit (a nutrient's page and back again), not across visits: a new visit is today
+  const [day, setDayState] = useState(() => {
+    if (forDay) return forDay
+    const saved = typeof window !== 'undefined' ? sessionStorage.getItem(DAY_KEY) : null
+    return saved && /^\d{4}-\d{2}-\d{2}$/.test(saved) && saved <= today ? saved : today
+  })
+  const setDay = (d: string) => {
+    setDayState(d)
+    try {
+      sessionStorage.setItem(DAY_KEY, d)
+    } catch {
+      // private mode: the day lasts until the page closes
+    }
+  }
   // a day is that day; a week or a month stops at yesterday, as today is not over yet
   const to = range === '1' ? day : addDays(today, -1)
   const from = addDays(to, -(Number(range) - 1))
-  const r = useApi<{ days: number; items: Item[]; fat?: { total: number; unsaturated: number; saturated: number; trans: number } }>(`/api/v1/analytics/nutrients?from=${from}&to=${to}`)
-  const [open, setOpen] = useState<string | null>(null)
+  const r = useApi<NutrientReport>(`/api/v1/analytics/nutrients?from=${from}&to=${to}`)
   const items = r.data?.items ?? []
   // known first, worst first: what needs doing is at the top of each group; the fats keep their reading order
   const rank = (i: Item) => ORDER.indexOf(i.status)
@@ -133,22 +116,11 @@ export default function NutrientsPage() {
                 </div>
               )}
               {g.items.map((i) => (
-                <Fragment key={i.code}>
-                <button className="lrow tap nutr-row" aria-expanded={open === i.code} onClick={() => setOpen(open === i.code ? null : i.code)}>
+                <Link key={i.code} href={`/nutrients/${i.code}?from=${from}&to=${to}`} className="lrow tap nutr-row">
                   <span className="lrow-m">
                     <span className="lrow-t">{t(`nutrient.${i.code}` as MessageKey)}</span>
                     {i.reference !== null && <Bar value={i.avg} max={i.status === 'good' ? Math.max(i.reference, i.avg) : i.reference} color={COLOR[i.status]} label={t(`nutrient.${i.code}` as MessageKey)} />}
                     {i.incomplete && <span className="lrow-s">{t('nutr.missing', { n: i.missingCount })}</span>}
-                    {open === i.code && (
-                      <span className="lrow-s nutr-more">
-                        {i.reference !== null && (i.limit ? t('nutr.limit', { ref: amount(i.reference, i.unit) }) : t('nutr.ref', { ref: amount(i.reference, i.unit) }))}
-                        {i.own && ` (${t('nutr.ownShort')})`}
-                        {i.ul !== null && ` · ${t('nutr.ul', { ul: amount(i.ul, i.unit) })}`}
-                        {i.avgSupp > 0 && `${i.reference !== null ? ' · ' : ''}${t('nutr.fromSupp', { v: amount(i.avgSupp, i.unit) })}`}
-                        {i.sources.length > 0 && <><br />{t('nutr.sources')}: {i.sources.map((s) => `${s.name} ${Math.round(s.share * 100)} %`).join(', ')}</>}
-                        {i.missingCount > 0 && <><br />{t('nutr.missingList', { list: i.missing.map((m) => (m.times > 1 ? `${m.name} ×${m.times}` : m.name)).join(', ') + (i.missingCount > i.missing.length ? ' …' : '') })}</>}
-                      </span>
-                    )}
                   </span>
                   <span className="lrow-v num">
                     {/* nothing stated it: a dash, not "≥ 0 µg" */}
@@ -160,15 +132,8 @@ export default function NutrientsPage() {
                       <span className="block small" style={{ color: COLOR[i.status] }}>{t(`nutr.status.${i.status}` as MessageKey)}{(i.avg > 0 || !i.incomplete) && i.status !== 'unsure' && i.pct !== null ? ` ${i.incomplete ? '≥' : ''}${fmt.pct(i.pct)}` : ''}</span>
                     )}
                   </span>
-                </button>
-                {open === i.code && i.adjustable && <OwnReference key={`${i.code}-${i.reference}`} item={i} amount={amount} onSaved={r.reload} />}
-                {open === i.code && i.adjustable && !i.limit && (i.status === 'low' || i.status === 'close' || i.status === 'maybe') && (
-                  <Link href={`/nutrients/${i.code}`} className="lrow tap text-acc-ink">
-                    <span className="lrow-m"><span className="lrow-t">{t('nutr.findSources', { name: t(`nutrient.${i.code}` as MessageKey) })}</span></span>
-                    <span className="lrow-c"><Icon name="chevronRight" /></span>
-                  </Link>
-                )}
-                </Fragment>
+                  <span className="lrow-c"><Icon name="chevronRight" /></span>
+                </Link>
               ))}
             </Section>
           ))}
@@ -176,41 +141,5 @@ export default function NutrientsPage() {
         </>
       )}
     </>
-  )
-}
-
-/** Your own number for one nutrient (from a doctor or a dietitian), or back to the reference. */
-function OwnReference({ item, amount, onSaved }: { item: Item; amount: (v: number, unit: string) => string; onSaved: () => void }) {
-  const { t, user, setUser } = useApp()
-  const [v, setV] = useState<number | null>(item.own ? item.reference : null)
-  async function save(value: number | null) {
-    const next = { ...(user.settings.nutrientRefs ?? {}) }
-    if (value) next[item.code] = value
-    else delete next[item.code]
-    try {
-      const r = await api<{ user: User }>('/api/v1/me', { method: 'PATCH', body: { settings: { nutrientRefs: next } } })
-      setUser(r.user)
-      onSaved()
-      toast(t('common.saved'))
-    } catch (e) {
-      toast(errorText(e, t), true)
-    }
-  }
-  return (
-    <div className="lrow">
-      <span className="lrow-m">
-        <span className="lrow-t">{item.limit ? t('nutr.ownLimit') : t('nutr.own')}</span>
-        <span className="lrow-s">{t('nutr.ownHint', { ref: amount(item.standard ?? 0, item.unit) })}</span>
-      </span>
-      <span className="flex items-center gap-2">
-        <NumberInput className="field on2 !w-20 text-right" value={v} onChange={setV} placeholder={amount(item.standard ?? 0, item.unit).split(' ')[0]} ariaLabel={item.limit ? t('nutr.ownLimit') : t('nutr.own')} />
-        <span className="small dim">{item.unit}</span>
-        {item.own && v === item.reference ? (
-          <button className="btn sm" onClick={() => save(null)}>{t('nutr.ownReset')}</button>
-        ) : (
-          <button className="btn sm tinted" disabled={!v || v === item.reference} onClick={() => save(v)}>{t('common.save')}</button>
-        )}
-      </span>
-    </div>
   )
 }

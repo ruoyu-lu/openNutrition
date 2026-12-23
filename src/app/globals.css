@@ -1174,6 +1174,15 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .fatbar > i:first-child { border-top-left-radius: 99px; border-bottom-left-radius: 99px; }
 .fatbar > i:last-of-type { border-top-right-radius: 99px; border-bottom-right-radius: 99px; }
 .nutr-fat { padding-top: 12px; padding-bottom: 12px; }
+/* one nutrient's page: the amount, its verdict, the bar; then the text and the kinds of food as chips */
+.nutr-hero { padding: 16px 16px 14px; }
+.nutr-hero-v { font-size: 2rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; }
+.nutr-hero-v small { font-size: 0.9375rem; font-weight: 500; color: var(--label-2); letter-spacing: 0; }
+.nutr-hero-s { font-size: 0.9375rem; font-weight: 600; margin: 4px 0 12px; }
+.nutr-hero-f { display: flex; flex-direction: column; gap: 2px; margin-top: 10px; font-size: 0.8125rem; color: var(--label-2); }
+.nutr-text { font-size: 0.9375rem; line-height: 1.55; padding-top: 12px; padding-bottom: 12px; }
+.nutr-chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 4px 0; }
+.nutr-chips > span { padding: 5px 10px; border-radius: 99px; background: var(--surface-2); font-size: 0.8125rem; }
 .nutr-fat .fatbar { margin-top: 8px; }
 .fat-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
 .fat-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }

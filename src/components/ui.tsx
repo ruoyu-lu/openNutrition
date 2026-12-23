@@ -5,7 +5,7 @@ import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { goBack } from '@/lib/client/format'
 import { haptic } from '@/lib/client/haptics'
-import { sheetOpened, slideOut } from '@/lib/client/sheetMotion'
+import { SETTLE_MS, sheetOpened, slideOut } from '@/lib/client/sheetMotion'
 import Icon from './Icon'
 import { ApiError } from '@/lib/client/api'
 import { TipQueue } from '@/lib/client/tips'
@@ -326,11 +326,18 @@ export function Sheet({ open, onClose, title, children, labelledBy, full, head }
     let dy = 0
     let tracking = false
     let dragging = false
+    let gone = false
+    let later = 0
     const fromHandle = (t: EventTarget | null) => !!(t as HTMLElement | null)?.closest?.('.grab, .sheet-hd')
-    const setY = (y: number) => {
+    // `glide`: after the finger has let go the shade fades with the sheet (it used to jump to its
+    // new darkness in one frame, a blink on every release)
+    const setY = (y: number, glide = false) => {
       if (!el) return
       el.style.transform = y ? `translateY(${y}px)` : ''
-      if (scrimRef.current) scrimRef.current.style.opacity = String(Math.max(0, 1 - y / 400))
+      const scrim = scrimRef.current
+      if (!scrim) return
+      scrim.style.transition = glide ? `opacity ${SETTLE_MS}ms var(--ease)` : 'none'
+      scrim.style.opacity = String(Math.max(0, 1 - y / 400))
     }
     const start = (e: TouchEvent) => {
       if (!el || e.touches.length !== 1) return
@@ -372,15 +379,24 @@ export function Sheet({ open, onClose, title, children, labelledBy, full, head }
       tracking = dragging = false
       if (dy > 120 || (v > 0.5 && dy > 30)) {
         haptic(8)
-        setY(el.offsetHeight + 40)
-        setTimeout(() => close.current(), 200)
-      } else setY(0)
+        setY(el.offsetHeight + 40, true)
+        // closed once it is off the screen, not on the way: what is left of the slide would be cut
+        later = window.setTimeout(() => {
+          close.current()
+          // the owner kept it open (a list with changes asks first, and was told to stay): back up
+          later = window.setTimeout(() => {
+            if (!gone && el.isConnected) setY(0, true)
+          }, 120)
+        }, SETTLE_MS)
+      } else setY(0, true)
     }
     el?.addEventListener('touchstart', start, { passive: true })
     el?.addEventListener('touchmove', move, { passive: false })
     el?.addEventListener('touchend', end)
     el?.addEventListener('touchcancel', end)
     return () => {
+      gone = true
+      window.clearTimeout(later)
       left()
       document.removeEventListener('keydown', onKey)
       vv?.removeEventListener('resize', fit)

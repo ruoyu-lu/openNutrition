@@ -406,7 +406,7 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .sheet.full { height: min(92dvh, calc(var(--vvh, 100dvh) - var(--sat) - 8px)); }
 .sheet.kb { padding-bottom: 12px; }
 .sheet.dragging { transition: none !important; }
-.sheet.settle { transition: transform 260ms var(--ease); }
+.sheet.settle { transition: transform 260ms var(--ease); } /* SETTLE_MS in lib/client/sheetMotion.ts */
 .sheet .grab { touch-action: none; cursor: grab; }
 .sheet-hd { position: sticky; top: -8px; z-index: 2; background: inherit; margin: -8px -18px 0; padding: 8px 18px 2px; }
 :root[data-theme="light"] .sheet { background: var(--bg); }
@@ -1181,6 +1181,8 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 /* a sheet closing: down the way it came, the shade fading with it (lib/client/sheetMotion.ts) */
 .sheet.closing, .scrim.closing { pointer-events: none; }
 .sheet.slide-down { animation: sheetdown 0.3s var(--ease) forwards; }
+/* swiped away: already off the screen and faded; no animation may bring it back for its last moment */
+.sheet.closing.off, .scrim.closing.off { animation: none; }
 .scrim.closing { animation: fadeout 0.3s var(--ease) forwards; }
 @keyframes sheetdown { from { transform: none; } to { transform: translateY(100%); } }
 @keyframes fadeout { from { opacity: 1; } to { opacity: 0; } }

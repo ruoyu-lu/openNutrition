@@ -13,6 +13,8 @@
 // navigation that closed it. Back later steps over such an entry by itself, so it costs no press.
 
 export const CLOSE_MS = 300
+/** a sheet let go of after a drag: the time it takes to slide off or spring back (.sheet.settle) */
+export const SETTLE_MS = 260
 /** a sheet swiped away is off the screen already: it only has to go */
 export const DRAGGED_CLOSE_MS = 120
 
@@ -28,7 +30,10 @@ export function slideOut(sheet: HTMLElement | null, scrim: HTMLElement | null, y
     el.removeAttribute('aria-modal')
     el.setAttribute('aria-hidden', 'true')
     el.setAttribute('inert', '')
-    el.classList.add('closing')
+    // swiped away, sheet and shade stay where the swipe left them (off the screen, faded out): a
+    // node put back into the page plays its CSS animation again, and the sheet's is the slide up,
+    // so it came back up the screen and the shade went dark again for a moment (Dec 2026)
+    el.classList.add('closing', ...(dragged ? ['off'] : []))
     document.body.appendChild(el)
   }
   if (!dragged) sheet.classList.add('slide-down')

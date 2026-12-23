@@ -1,9 +1,10 @@
 'use client'
 // One day in full, opened from the calendar's day card (the design's "day detail"): "‹ Calendar"
-// at the top, the date as the title, then the rings with the three big numbers, the meals (each
-// with its ··· menu), the nutrition facts with the make-up of the fat, water, three ways on
-// (weight, micronutrients, supplements and medicine) and the day's note. Back, the button or the
-// edge swipe, lands on the calendar with the same day still chosen.
+// at the top, the date as the title, then the numbers first: the rings with the three big numbers,
+// the nutrition facts (fat split into unsaturated, saturated and not broken down), three ways on
+// (weight, micronutrients, supplements and medicine) and the day's note; the meals come last, each
+// with its ··· menu. Back, the button or the edge swipe, lands on the calendar with the same day
+// still chosen.
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
@@ -13,7 +14,6 @@ import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import { openRecord } from '@/lib/client/record'
 import Icon from '@/components/Icon'
 import { ActivityRings } from '@/components/ActivityRings'
-import { DrinkSheet, quickWater } from '@/components/DrinkSheet'
 import { DayNote } from '@/components/DayNote'
 import { SwipeRow } from '@/components/SwipeRow'
 import { Bar, ErrorBox, Header, NumberInput, Sheet, Skeleton, toast, errorText } from '@/components/ui'
@@ -141,23 +141,16 @@ export default function DayPage() {
     }
   }
 
-  // the nutrition facts: the day's energy and macros against the targets; fat with what it is made of
+  // the nutrition facts: the day's energy and macros against the targets; fat split by kind (FatBar)
   const hue = (c: NutrientCode, fallback: string) => {
     const r = conf.find((x) => x.metric === c)
     return r ? ringColor(r.color) : fallback
   }
-  const facts: { code: NutrientCode; color: string; sub?: string }[] = [
+  const facts: { code: NutrientCode; color: string }[] = [
     { code: 'energy', color: hue('energy', 'var(--acc)') },
     { code: 'protein', color: hue('protein', ringColor('lime')) },
     { code: 'carbohydrate', color: hue('carbohydrate', ringColor('sky')) },
-    {
-      code: 'fat',
-      color: 'var(--fat)',
-      sub: (['saturated_fat', 'monounsaturated_fat', 'polyunsaturated_fat'] as const)
-        .filter((c) => sums[c] !== undefined)
-        .map((c) => `${t(`day.fat.${c}` as MessageKey)} ${fmt.num(Math.round((sums[c] ?? 0) * 10) / 10)}`)
-        .join(' · '),
-    },
+    { code: 'fat', color: 'var(--fat)' },
     { code: 'fibre', color: hue('fibre', ringColor('jade')) },
   ]
 
@@ -194,6 +187,60 @@ export default function DayPage() {
         </section>
       )}
 
+      {logged && totals && (
+        <>
+          <div className="sec-t">{t('day.facts')}</div>
+          <section className="card day-facts" aria-label={t('day.facts')}>
+            {facts.map((f) => {
+              const v = totals.count === 0 ? 0 : sums[f.code]
+              const goal = (tg as Partial<Record<string, number>> | null)?.[f.code]
+              const unit = f.code === 'energy' ? fmt.energyUnit : fmt.gramUnit
+              const n = (x: number) => (f.code === 'energy' ? fmt.energyNum(x) : fmt.num(Math.round(x * 10) / 10))
+              return (
+                <div key={f.code} className="day-fact">
+                  <div className="day-fact-t">
+                    <span>{t(f.code === 'energy' ? 'ring.short.energy' : (`nutrient.${f.code}` as MessageKey))}</span>
+                    <span className="num">
+                      {v === undefined ? t('common.unknown') : n(v)}
+                      {goal ? ` / ${f.code === 'energy' ? fmt.energyNum(goal) : fmt.num(Math.round(goal), 0)}` : ''} {unit}
+                      {isPartial(totals, f.code) && <span className="miss"> ≥</span>}
+                    </span>
+                  </div>
+                  {f.code === 'fat' ? <FatBar sums={sums} goal={goal} /> : <Bar value={v ?? 0} max={goal} color={f.color} label={t(`nutrient.${f.code}` as MessageKey)} />}
+                </div>
+              )
+            })}
+          </section>
+        </>
+      )}
+
+      <section className="sect-b mt-3 day-more">
+        <button type="button" className="lrow tap" onClick={() => setWeigh(true)}>
+          <span className="lrow-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="scale" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('insights.weight')}</span></span>
+          <span className="lrow-v num muted">{kg !== undefined ? fmt.weight(kg) : t('common.notLogged')}</span>
+          <span className="lrow-c"><Icon name="chevronRight" /></span>
+        </button>
+        <Link className="lrow tap" href={`/nutrients?date=${date}`}>
+          <span className="lrow-i" style={{ '--tint': 'var(--green)' } as React.CSSProperties}><Icon name="leaf" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('home.micro')}</span></span>
+          <span className="lrow-v num muted">{microItems.length ? t('home.microOk', { n: microItems.filter((i) => i.status === 'good').length, total: microItems.length }) : t('common.notLogged')}</span>
+          <span className="lrow-c"><Icon name="chevronRight" /></span>
+        </Link>
+        <Link className="lrow tap" href={`/supplements?date=${date}`} data-tour="today-supps">
+          <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="pill" /></span>
+          <span className="lrow-m"><span className="lrow-t">{t('day.suppsAndMeds')}</span></span>
+          <span className="lrow-v num muted">{doses.length ? t('day.suppsTaken', { n: doses.filter((d) => d.taken).length, total: doses.length }) : t('common.notLogged')}</span>
+          <span className="lrow-c"><Icon name="chevronRight" /></span>
+        </Link>
+      </section>
+
+      {day.data && (
+        <>
+          <DayNote key={date} date={date} note={day.data.note} />
+        </>
+      )}
+
       {day.data && day.data.possibleDoubleCount.length > 0 && (
         <div className="banner" role="note">
           <Icon name="warning" />
@@ -201,7 +248,7 @@ export default function DayPage() {
         </div>
       )}
 
-      {/* the meals: the name opens the meal in the log sheet, ··· the rest, a food its own sheet */}
+      {/* the meals, last: the day's numbers come first. The name opens the meal in the log sheet, ··· the rest, a food its own sheet */}
       {day.data?.meals.map((m) => {
         const kcal = m.subtotal.totals.energy
         return (
@@ -251,66 +298,6 @@ export default function DayPage() {
         )
       })}
 
-      {logged && totals && (
-        <>
-          <div className="sec-t">{t('day.facts')}</div>
-          <section className="card day-facts" aria-label={t('day.facts')}>
-            {facts.map((f) => {
-              const v = totals.count === 0 ? 0 : sums[f.code]
-              const goal = (tg as Partial<Record<string, number>> | null)?.[f.code]
-              const unit = f.code === 'energy' ? fmt.energyUnit : fmt.gramUnit
-              const n = (x: number) => (f.code === 'energy' ? fmt.energyNum(x) : fmt.num(Math.round(x * 10) / 10))
-              return (
-                <div key={f.code} className="day-fact">
-                  <div className="day-fact-t">
-                    <span>{t(f.code === 'energy' ? 'ring.short.energy' : (`nutrient.${f.code}` as MessageKey))}</span>
-                    <span className="num">
-                      {v === undefined ? t('common.unknown') : n(v)}
-                      {goal ? ` / ${f.code === 'energy' ? fmt.energyNum(goal) : fmt.num(Math.round(goal), 0)}` : ''} {unit}
-                      {isPartial(totals, f.code) && <span className="miss"> ≥</span>}
-                    </span>
-                  </div>
-                  <Bar value={v ?? 0} max={goal} color={f.color} label={t(`nutrient.${f.code}` as MessageKey)} />
-                  {f.sub && <div className="day-fact-s num">{f.sub} {fmt.gramUnit}</div>}
-                </div>
-              )
-            })}
-          </section>
-        </>
-      )}
-
-      {day.data && (
-        <>
-          <WaterCard day={day.data} goal={tg?.water} date={date} />
-        </>
-      )}
-
-      <section className="sect-b mt-3 day-more">
-        <button type="button" className="lrow tap" onClick={() => setWeigh(true)}>
-          <span className="lrow-i" style={{ '--tint': 'var(--indigo)' } as React.CSSProperties}><Icon name="scale" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('insights.weight')}</span></span>
-          <span className="lrow-v num muted">{kg !== undefined ? fmt.weight(kg) : t('common.notLogged')}</span>
-          <span className="lrow-c"><Icon name="chevronRight" /></span>
-        </button>
-        <Link className="lrow tap" href={`/nutrients?date=${date}`}>
-          <span className="lrow-i" style={{ '--tint': 'var(--green)' } as React.CSSProperties}><Icon name="leaf" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('home.micro')}</span></span>
-          <span className="lrow-v num muted">{microItems.length ? t('home.microOk', { n: microItems.filter((i) => i.status === 'good').length, total: microItems.length }) : t('common.notLogged')}</span>
-          <span className="lrow-c"><Icon name="chevronRight" /></span>
-        </Link>
-        <Link className="lrow tap" href={`/supplements?date=${date}`} data-tour="today-supps">
-          <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="pill" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('day.suppsAndMeds')}</span></span>
-          <span className="lrow-v num muted">{doses.length ? t('day.suppsTaken', { n: doses.filter((d) => d.taken).length, total: doses.length }) : t('common.notLogged')}</span>
-          <span className="lrow-c"><Icon name="chevronRight" /></span>
-        </Link>
-      </section>
-
-      {day.data && (
-        <>
-          <DayNote key={date} date={date} note={day.data.note} />
-        </>
-      )}
 
       <FoodSheet
         open={!!editing}
@@ -582,73 +569,6 @@ function MealMenu({ mealId, day, date, onClose, onCopyYesterday }: { mealId: str
   )
 }
 
-function groupDrinks(list: Day['drinks']['entries']) {
-  const m = new Map<string, { name: string; list: Day['drinks']['entries']; ml: number }>()
-  for (const e of list) {
-    const g = m.get(e.name) ?? { name: e.name, list: [], ml: 0 }
-    g.list.push(e)
-    g.ml += e.ml ?? 0
-    m.set(e.name, g)
-  }
-  return [...m.values()]
-}
-
-/** Water today: progress toward the goal, a glass or a bottle in one tap, any other drink in the sheet. */
-function WaterCard({ day, goal, date }: { day?: Day; goal?: number; date: string }) {
-  const { t, fmt } = useApp()
-  const [sheet, setSheet] = useState(false)
-  const ml = day?.drinks.ml ?? 0
-  const add = async (n: number) => {
-    try {
-      await quickWater(n, date, t)
-      toast(t('drinks.logged', { ml: fmt.volume(n), name: t('drinks.kind.water') }))
-    } catch (e) {
-      toast(errorText(e, t), true)
-    }
-  }
-  const undo = async (e: Entry) => {
-    try {
-      await api(`/api/v1/diary/entries/${e.id}`, { method: 'DELETE' })
-      toast(t('common.deleted'), false, e.pending ? undefined : { label: t('common.undo'), run: () => void logAgain(e).catch((err) => toast(errorText(err, t), true)) })
-      invalidate('/api/v1/diary/', '/api/v1/analytics/')
-    } catch (e) {
-      toast(errorText(e, t), true)
-    }
-  }
-  return (
-    <section className="card water-card" aria-labelledby="water-h">
-      <h2 id="water-h" className="!mb-1 flex items-center justify-between">
-        <span className="h-ic"><Icon name="glass" />{t('drinks.title')}</span>
-        <Link href="/settings/notifications" className="hit text-acc-ink text-[0.8125rem] inline-flex items-center gap-1"><Icon name="bell" /> {t('drinks.reminders')}</Link>
-      </h2>
-      <div className="water-head">
-        <b className="num">{fmt.litres(ml, ml % 1000 === 0 ? 0 : 2)}</b>
-        <span className="num">{goal ? t('drinks.ofGoal', { goal: fmt.litres(goal) }) : t('drinks.noGoal')}</span>
-      </div>
-      <div className="wbar" role="progressbar" aria-valuenow={ml} aria-valuemin={0} aria-valuemax={goal ?? undefined} aria-label={t('drinks.water')}>
-        <i style={{ width: `${goal ? Math.min(100, (ml / goal) * 100) : ml ? 100 : 0}%` }} />
-      </div>
-      <div className="water-actions">
-        {fmt.glasses.map((g) => <button key={g} className="btn tinted" onClick={() => add(g)}>+{fmt.volume(g)}</button>)}
-        <button className="btn" onClick={() => setSheet(true)}><Icon name="plus" /> {t('drinks.other')}</button>
-      </div>
-      {!!day?.drinks.mealMl && <p className="small muted mt-2">{t('drinks.fromMeals', { ml: fmt.volume(day.drinks.mealMl) })}</p>}
-      {day && day.drinks.entries.length > 0 && (
-        <div className="drink-chips">
-          {/* one chip per kind of drink; × takes back the latest glass of it */}
-          {groupDrinks(day.drinks.entries).map(({ name, list, ml }) => (
-            <span key={name} className={'drink-chip' + (list.some((e) => e.pending) ? ' opacity-70' : '')}>
-              {name}{list.length > 1 ? ` ${list.length}×` : ''}{ml ? ` · ${fmt.volume(ml)}` : ''}
-              <button onClick={() => undo(list[list.length - 1])} aria-label={t('drinks.undoOne', { name })}><Icon name="xmark" /></button>
-            </span>
-          ))}
-        </div>
-      )}
-      <DrinkSheet open={sheet} onClose={() => setSheet(false)} date={date} />
-    </section>
-  )
-}
-
 interface Training {
   linked: boolean
   workouts: { d: string; name: string; minutes: number | null; sets: number; prs: number; volumeKg?: number; endMs?: number }[]
@@ -738,3 +658,38 @@ function usualStart(workouts: Training['workouts'], fmt: { time: (d: Date) => st
   return m === null ? null : fmt.time(new Date(2000, 0, 1, Math.floor(m / 60), m % 60))
 }
 
+/**
+ * Fat in three parts, so the healthy share is plain to see: unsaturated (mono + poly) in teal,
+ * saturated and trans in orange, and grey for what the foods did not break down (a food you added
+ * with only the total fat). Teal against orange, with the grey fainter, reads with red-green colour
+ * blindness too. Over the target, the bar spans the total and a tick marks the target.
+ */
+function FatBar({ sums, goal }: { sums: Partial<Record<NutrientCode, number>>; goal?: number }) {
+  const { t, fmt } = useApp()
+  const total = sums.fat ?? 0
+  const unsat = (sums.monounsaturated_fat ?? 0) + (sums.polyunsaturated_fat ?? 0)
+  const sat = (sums.saturated_fat ?? 0) + (sums.trans_fat ?? 0)
+  const rest = Math.max(0, total - unsat - sat)
+  const span = Math.max(total, goal ?? 0, unsat + sat) || 1
+  const g = (x: number) => fmt.num(Math.round(x))
+  const parts = [
+    { key: 'unsat', v: unsat, color: 'var(--fat-good)', label: t('day.fat.unsat') },
+    { key: 'sat', v: sat, color: 'var(--fat-bad)', label: t(sums.trans_fat ? 'day.fat.satTrans' : 'day.fat.saturated_fat') },
+    { key: 'rest', v: rest, color: 'var(--fat-rest)', label: t('day.fat.rest') },
+  ]
+  return (
+    <>
+      <div className="bar fatbar goalbar" role="img" aria-label={`${t('nutrient.fat')}: ${parts.map((p) => `${p.label} ${g(p.v)} ${fmt.gramUnit}`).join(', ')}`}>
+        {parts.map((p) => p.v > 0 && <i key={p.key} style={{ width: `${(p.v / span) * 100}%`, background: p.color }} />)}
+        {goal && total > goal ? <b style={{ left: `${(goal / span) * 100}%` }} /> : null}
+      </div>
+      {total > 0 && (
+        <div className="day-fact-s fat-legend num">
+          {parts.filter((p) => p.v >= 0.5).map((p) => (
+            <span key={p.key}><i style={{ background: p.color }} />{p.label} {g(p.v)} {fmt.gramUnit}</span>
+          ))}
+        </div>
+      )}
+    </>
+  )
+}

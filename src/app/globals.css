@@ -1165,6 +1165,17 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .day-fact-t { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9375rem; margin-bottom: 6px; }
 .day-fact-t .num { color: var(--label-2); white-space: nowrap; }
 .day-fact-s { font-size: 0.8125rem; color: var(--label-2); margin-top: 6px; }
+/* fat by kind: teal (unsaturated) and orange (saturated, trans) differ in hue and lightness, the grey rest is faint */
+:root { --fat-good: #2fb8c9; --fat-bad: #ff9f0a; --fat-rest: color-mix(in srgb, var(--grey) 45%, transparent); }
+:root[data-theme="light"] { --fat-good: #0f8fa0; --fat-bad: #e07b00; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="light"]) { --fat-good: #0f8fa0; --fat-bad: #e07b00; } }
+.fatbar { display: flex; gap: 2px; }
+.fatbar > i { display: block; height: 100%; border-radius: 0; transition: width var(--med) var(--ease); }
+.fatbar > i:first-child { border-top-left-radius: 99px; border-bottom-left-radius: 99px; }
+.fatbar > i:last-of-type { border-top-right-radius: 99px; border-bottom-right-radius: 99px; }
+.fat-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; }
+.fat-legend > span { display: inline-flex; align-items: center; gap: 5px; white-space: nowrap; }
+.fat-legend > span > i { width: 8px; height: 8px; border-radius: 50%; flex: none; }
 .day-more .lrow-v { white-space: nowrap; }
 
 /* a sheet closing: down the way it came, the shade fading with it (lib/client/sheetMotion.ts) */

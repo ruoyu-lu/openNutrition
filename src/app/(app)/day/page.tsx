@@ -659,10 +659,11 @@ function usualStart(workouts: Training['workouts'], fmt: { time: (d: Date) => st
 }
 
 /**
- * Fat in three parts, so the healthy share is plain to see: unsaturated (mono + poly) in teal,
- * saturated and trans in orange, and grey for what the foods did not break down (a food you added
- * with only the total fat). Teal against orange, with the grey fainter, reads with red-green colour
- * blindness too. Over the target, the bar spans the total and a tick marks the target.
+ * Fat in three parts, so the healthy share is plain to see: unsaturated (mono + poly) in a light
+ * green, saturated and trans in a dark red, and a faint grey for what the foods did not break down
+ * (a food you added with only the total fat). The green and the red are far apart in lightness as
+ * well, and the legend names each part, so red-green colour blindness still reads it. Over the
+ * target, the bar spans the total and a tick marks the target.
  */
 function FatBar({ sums, goal }: { sums: Partial<Record<NutrientCode, number>>; goal?: number }) {
   const { t, fmt } = useApp()

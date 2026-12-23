@@ -1165,10 +1165,10 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .day-fact-t { display: flex; justify-content: space-between; gap: 8px; font-size: 0.9375rem; margin-bottom: 6px; }
 .day-fact-t .num { color: var(--label-2); white-space: nowrap; }
 .day-fact-s { font-size: 0.8125rem; color: var(--label-2); margin-top: 6px; }
-/* fat by kind: teal (unsaturated) and orange (saturated, trans) differ in hue and lightness, the grey rest is faint */
-:root { --fat-good: #2fb8c9; --fat-bad: #ff9f0a; --fat-rest: color-mix(in srgb, var(--grey) 45%, transparent); }
-:root[data-theme="light"] { --fat-good: #0f8fa0; --fat-bad: #e07b00; }
-@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="light"]) { --fat-good: #0f8fa0; --fat-bad: #e07b00; } }
+/* fat by kind: light green (unsaturated) against a dark red (saturated, trans), far apart in lightness too so red-green colour blindness still tells them apart; the grey rest is faint */
+:root { --fat-good: #4fe08a; --fat-bad: #c9302c; --fat-rest: color-mix(in srgb, var(--grey) 45%, transparent); }
+:root[data-theme="light"] { --fat-good: #3cc46b; --fat-bad: #a8201c; }
+@media (prefers-color-scheme: light) { :root:not([data-theme="dark"]):not([data-theme="light"]) { --fat-good: #3cc46b; --fat-bad: #a8201c; } }
 .fatbar { display: flex; gap: 2px; }
 .fatbar > i { display: block; height: 100%; border-radius: 0; transition: width var(--med) var(--ease); }
 .fatbar > i:first-child { border-top-left-radius: 99px; border-bottom-left-radius: 99px; }

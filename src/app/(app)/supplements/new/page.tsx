@@ -9,7 +9,9 @@ import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
 import { Header, NumberInput, toast, errorText } from '@/components/ui'
 import { api, invalidate, useApi } from '@/lib/client/api'
-import { NUTRIENTS } from '@/lib/nutrients/registry'
+import { NUTRIENTS, NUTRIENT_BY_CODE, type NutrientCode } from '@/lib/nutrients/registry'
+import { kcalToKj, kjToKcal } from '@/lib/nutrients/units'
+import { displayOrder } from '@/components/NutrientRows'
 import { elementalFromCompoundPreview } from '@/components/compoundPreview'
 import type { MessageKey } from '@/i18n'
 import type { Supplement } from '@/lib/client/types'
@@ -35,10 +37,18 @@ const CATS = ['creatine', 'protein', 'preworkout', 'electrolyte', 'vitamin', 'mi
 const FORMS = ['powder', 'capsule', 'tablet', 'softgel', 'liquid', 'gummy', 'other'] as const
 const UNITS = ['g', 'mg', 'µg', 'IU', 'kcal']
 
-const blank = (): IngRow => ({ key: uuid(), name: '', amount: null, unit: 'mg', amountBasis: 'nutrient', nutrientCode: '', compoundId: '' })
+const round = (v: number) => Math.round(v * 1000) / 1000
+const blank = (): IngRow => ({ key: uuid(), name: '', amount: null, unit: 'mg', amountBasis: 'ingredient', nutrientCode: '', compoundId: '' })
+
+// The nutrition table, like a food label: per serving, each nutrient in its own unit. Every value
+// is sent as a declared nutrient row, so a dose adds exactly these numbers (times its servings).
+const MAIN: NutrientCode[] = ['energy', 'protein', 'carbohydrate', 'sugars', 'fat', 'saturated_fat', 'fibre', 'sodium']
+const MORE: NutrientCode[] = displayOrder(NUTRIENTS.map((n) => n.code as NutrientCode).filter((c) => !MAIN.includes(c) && c !== 'water' && c !== 'alcohol'))
+const GRID = new Set<NutrientCode>([...MAIN, ...MORE])
+const INDENTED = new Set<NutrientCode>(['sugars', 'saturated_fat', 'fibre', 'starch', 'monounsaturated_fat', 'polyunsaturated_fat', 'trans_fat', 'omega3_ala', 'omega3_epa', 'omega3_dha'])
 
 export default function NewSupplementPage() {
-  const { t, fmt } = useApp()
+  const { t, fmt, user } = useApp()
   const router = useRouter()
   const compounds = useApi<{ items: Compound[] }>('/api/v1/supplements/compounds')
   // ?edit=<id>: the same form, filled with one of your own supplements (#16)
@@ -55,7 +65,10 @@ export default function NewSupplementPage() {
   const [servingUnit, setServingUnit] = useState(unitWords[0])
   const [servingWeight, setServingWeight] = useState<number | null>(null)
   const [barcode, setBarcode] = useState('')
-  const [ings, setIngs] = useState<IngRow[]>([blank()])
+  const [ings, setIngs] = useState<IngRow[]>([])
+  // the nutrition table as typed: canonical units, but energy in the person's own unit (kcal or kJ)
+  const [grid, setGrid] = useState<Partial<Record<NutrientCode, number>>>({})
+  const kj = user.energyUnit === 'kj'
   const [busy, setBusy] = useState(false)
   useEffect(() => {
     const e = existing.data?.supplement
@@ -70,9 +83,20 @@ export default function NewSupplementPage() {
     setServingUnit(e.servingUnit)
     setServingWeight(e.servingWeightG)
     setBarcode(e.barcode ?? '')
+    // a declared amount of one nutrient goes in the table; anything else (a compound weight,
+    // an IU value, a second row for the same nutrient, a herb) stays a row of its own
+    const table: Partial<Record<NutrientCode, number>> = {}
+    const rest = e.ingredients.filter((i) => {
+      const code = i.nutrientCode as NutrientCode | null
+      if (i.amountBasis !== 'nutrient' || !code || !GRID.has(code) || i.elementalAmount === null || i.elementalSource !== 'declared' || table[code] !== undefined) return true
+      if (e.ingredients.filter((x) => x.nutrientCode === code).length > 1) return true
+      table[code] = code === 'energy' && kj ? Math.round(kcalToKj(i.elementalAmount)) : i.elementalAmount
+      return false
+    })
+    setGrid(table)
     setIngs(
-      e.ingredients.length
-        ? e.ingredients.map((i) => ({
+      rest.length
+        ? rest.map((i) => ({
             key: uuid(),
             name: i.name,
             amount: i.amount,
@@ -82,9 +106,9 @@ export default function NewSupplementPage() {
             // the server keeps a chemical form by its name
             compoundId: i.amountBasis === 'compound' ? (compounds.data?.items.find((c) => c.name === i.form)?.id ?? '') : '',
           }))
-        : [blank()],
+        : [],
     )
-  }, [existing.data, compounds.data, filled])
+  }, [existing.data, compounds.data, filled, kj])
 
   async function remove() {
     if (!editId || !window.confirm(t('common.confirmDelete'))) return
@@ -118,16 +142,21 @@ export default function NewSupplementPage() {
           servingUnit: servingUnit.trim() || 'serving',
           servingWeightG: servingWeight,
           barcode: barcode.trim() || null,
-          ingredients: ings
-            .filter((i) => i.name.trim())
-            .map((i) => ({
-              name: i.name.trim(),
-              amount: i.amount,
-              unit: i.amount === null ? null : i.unit,
-              amountBasis: i.amountBasis,
-              nutrientCode: i.amountBasis === 'nutrient' && i.nutrientCode ? i.nutrientCode : null,
-              compoundId: i.amountBasis === 'compound' && i.compoundId ? i.compoundId : null,
-            })),
+          ingredients: [
+            ...[...MAIN, ...MORE]
+              .filter((c) => grid[c] !== undefined)
+              .map((c) => ({ name: t(`nutrient.${c}` as MessageKey), amount: round(c === 'energy' && kj ? kjToKcal(grid[c]!) : grid[c]!), unit: NUTRIENT_BY_CODE[c].unit, amountBasis: 'nutrient' as const, nutrientCode: c, compoundId: null })),
+            ...ings
+              .filter((i) => i.name.trim())
+              .map((i) => ({
+                name: i.name.trim(),
+                amount: i.amount,
+                unit: i.amount === null ? null : i.unit,
+                amountBasis: i.amountBasis,
+                nutrientCode: i.amountBasis === 'nutrient' && i.nutrientCode ? i.nutrientCode : null,
+                compoundId: i.amountBasis === 'compound' && i.compoundId ? i.compoundId : null,
+              })),
+          ],
         },
       })
       invalidate('/api/v1/supplements')
@@ -139,6 +168,36 @@ export default function NewSupplementPage() {
     } finally {
       setBusy(false)
     }
+  }
+
+  // one line of the table: the nutrient, and its amount per serving in its unit
+  // (a function, not a component: a component made here would be new on every render and lose the focus)
+  const gridRow = (code: NutrientCode) => {
+    const v = grid[code]
+    const shown = v === undefined ? null : v
+    const unit = code === 'energy' ? fmt.energyUnit : NUTRIENT_BY_CODE[code].unit === 'g' ? fmt.gramUnit : NUTRIENT_BY_CODE[code].unit
+    const label = t(`nutrient.${code}` as MessageKey)
+    return (
+      <div key={code} className="flex items-center justify-between gap-3 py-1.5 hair">
+        <label htmlFor={'n-' + code} className={'text-[0.9375rem] min-w-0' + (INDENTED.has(code) ? ' ps-3 muted' : '')}>{label}</label>
+        <span className="flex items-center gap-2 flex-none">
+          <NumberInput
+            id={'n-' + code}
+            className="field on2 !w-[96px] text-end"
+            value={shown}
+            onChange={(x) => setGrid((g) => {
+              const n = { ...g }
+              if (x === null) delete n[code]
+              else n[code] = x
+              return n
+            })}
+            placeholder="–"
+            ariaLabel={label}
+          />
+          <span className="small muted w-[3.25rem]">{unit}</span>
+        </span>
+      </div>
+    )
   }
 
   return (
@@ -187,7 +246,20 @@ export default function NewSupplementPage() {
         </div>
       </div>
 
-      <div className="sec-t"><span>{t('supp.ingredients')}</span></div>
+      <div className="sec-t"><span>{t('supp.nutritionPerServing')}</span></div>
+      <p className="small muted px-1 mb-2">{t('supp.nutritionHint')}</p>
+      <div className="card">
+        {MAIN.map(gridRow)}
+      </div>
+      <details className="fold" open={MORE.some((c) => grid[c] !== undefined)}>
+        <summary>{t('supp.moreNutrients')}</summary>
+        <div className="card mt-2">
+          {MORE.map(gridRow)}
+        </div>
+      </details>
+
+      <div className="sec-t"><span>{t('supp.otherIngredients')}</span></div>
+      <p className="small muted px-1 mb-2">{t('supp.otherIngredientsHint')}</p>
       {ings.map((i) => {
         const compound = compounds.data?.items.find((c) => c.id === i.compoundId)
         const preview = i.amountBasis === 'compound' && compound && i.amount !== null ? elementalFromCompoundPreview(i.amount, i.unit, compound.fraction) : null

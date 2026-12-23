@@ -261,7 +261,11 @@ export async function listStack(db: Db, user: User, date: string) {
     const sched = item.schedule
     const dueToday = !!sched && item.active && (sched.days.length === 0 || sched.days.includes(weekday))
     const doses = dueToday
-      ? sched!.times.map((t) => ({ time: t, servings: sched!.servings, taken: mine.some((i) => i.scheduledTime === t) }))
+      ? sched!.times.map((t) => {
+          const hit = mine.find((i) => i.scheduledTime === t)
+          // the intake that fulfils this dose, so a second tap can take it back
+          return { time: t, servings: sched!.servings, taken: !!hit, intakeId: hit?.id ?? null }
+        })
       : []
     return {
       ...item,

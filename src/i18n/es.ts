@@ -1914,6 +1914,20 @@ const es: Record<MessageKey, string> = {
   "stats.change": "Cambio en el periodo",
   "stats.dailyShare": "{g} al día · {pct}",
   "side.log": "Registrar comida",
+  "supp.tapHint": "Toca una toma para marcarla como tomada; vuelve a tocar para deshacerla. Sus nutrientes se suman al día.",
+  "supp.noNutrients": "sin datos nutricionales",
+  "supp.perDose": "Cada toma suma",
+  "supp.perDoseNone": "Aún no tiene nutrientes, así que tomarlo no cambia los nutrientes del día.",
+  "supp.fillNutrients": "Añadir nutrientes",
+  "supp.editNutrients": "Editar nutrientes",
+  "supp.extraDose": "Registrar otra toma",
+  "supp.nutritionPerServing": "Nutrientes por porción",
+  "supp.nutritionHint": "Copia los valores por porción de la etiqueta; deja vacío lo que no diga. Cada toma suma estos valores por sus porciones al día.",
+  "supp.moreNutrients": "Vitaminas, minerales y más",
+  "supp.otherIngredients": "Otros ingredientes",
+  "supp.otherIngredientsHint": "Para lo que no está arriba (un extracto de hierbas) o un mineral dado solo como peso de su forma química.",
+  "supp.doubleCountHint": "Si también registras esta proteína en polvo como comida, cuenta dos veces: deja una, o desactiva abajo “Contar los nutrientes en los totales del día”.",
+  "day.suppsAdded": "suma {what}",
 }
 
 export default es

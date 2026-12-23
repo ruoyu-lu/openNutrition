@@ -9,6 +9,7 @@ import { z } from 'zod'
 import { listMyServings, withMyServings } from '@/modules/foods/servings'
 import { VOLUME_UNITS } from '@/lib/nutrients/units'
 import type { Db } from '@/db'
+import { isProteinPowder, PROTEIN_POWDER } from '../supplements/normalize'
 import { dayNotes, diaryEntries, favouriteFoods, foods, savedMeals, supplementIntakes, users, type EntrySourceKind, type FoodSnapshot, type SavedMealItem } from '@/db/schema'
 import { nutrientsFor, sumNutrients } from '@/lib/nutrients/calc'
 import { cleanNutrients, type NutrientMap } from '@/lib/nutrients/registry'
@@ -308,7 +309,12 @@ export async function getDay(db: Db, user: User, date: string) {
   const foodBarcodes = new Set<string>()
   const ids = entries.map((e) => e.foodId).filter(Boolean) as string[]
   if (ids.length) for (const r of await db.select({ b: foods.barcode }).from(foods).where(inArray(foods.id, ids))) if (r.b) foodBarcodes.add(r.b)
-  const possibleDoubleCount = intakes.filter((i) => i.countsTowardTotals && i.snapshot.barcode && foodBarcodes.has(i.snapshot.barcode)).map((i) => i.id)
+  // and a protein powder taken as a supplement while a protein powder is also in the food log
+  // (often typed in by hand, so no barcode to match)
+  const powderInFood = entries.some((e) => PROTEIN_POWDER.test(e.name))
+  const possibleDoubleCount = intakes
+    .filter((i) => i.countsTowardTotals && ((i.snapshot.barcode && foodBarcodes.has(i.snapshot.barcode)) || (powderInFood && isProteinPowder(i.snapshot))))
+    .map((i) => i.id)
 
   return {
     date,

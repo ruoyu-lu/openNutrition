@@ -105,7 +105,7 @@ describe('stack, schedule and intake history', () => {
     await call(logIntake, 'POST', '/x', { cookie: alice.cookie, body: { supplementId: d3Id, servings: 1, date: D, scheduledTime: '08:00' } })
     const s = await call(stack, 'GET', `/api/v1/stack?date=${D}`, { cookie: alice.cookie })
     const item = s.json.items.find((i: { id: string }) => i.id === stackId)
-    expect(item.today.doses).toEqual([{ time: '08:00', servings: 1, taken: true }, { time: '20:00', servings: 1, taken: false }])
+    expect(item.today.doses).toEqual([{ time: '08:00', servings: 1, taken: true, intakeId: expect.any(String) }, { time: '20:00', servings: 1, taken: false, intakeId: null }])
     const again = await call(logIntake, 'POST', '/x', { cookie: alice.cookie, body: { supplementId: d3Id, servings: 1, date: D, scheduledTime: '08:00' } })
     expect(again.status).toBe(409)
   })
@@ -187,6 +187,59 @@ describe('supplements in daily totals', () => {
     }])
     await call(addEntry, 'POST', '/x', { cookie: bob.cookie, body: { date: D, mealSlot: 'snacks', foodId: f.id, amount: 26, unit: 'g' } })
     const d = await call(day, 'GET', '/x', { cookie: bob.cookie, params: { date: D } })
+    expect(d.json.possibleDoubleCount).toHaveLength(1)
+  })
+})
+
+describe('a nutrition table on your own product, ticked off and taken back', () => {
+  const day2 = '2026-10-12'
+  let carol: Awaited<ReturnType<typeof signUp>>
+  let shakeId: string
+  let stackId: string
+  beforeAll(async () => {
+    carol = await signUp('carol')
+    const r = await call(create, 'POST', '/x', {
+      cookie: carol.cookie,
+      body: {
+        name: '乳清蛋白', category: 'protein', form: 'powder', servingQuantity: 30, servingUnit: 'g',
+        ingredients: [
+          { name: '能量', amount: 120, unit: 'kcal', amountBasis: 'nutrient', nutrientCode: 'energy' },
+          { name: '蛋白质', amount: 24, unit: 'g', amountBasis: 'nutrient', nutrientCode: 'protein' },
+          { name: '碳水化合物', amount: 3, unit: 'g', amountBasis: 'nutrient', nutrientCode: 'carbohydrate' },
+          { name: '脂肪', amount: 1.5, unit: 'g', amountBasis: 'nutrient', nutrientCode: 'fat' },
+          { name: '钙', amount: 130, unit: 'mg', amountBasis: 'nutrient', nutrientCode: 'calcium' },
+        ],
+      },
+    })
+    expect(r.status).toBe(201)
+    shakeId = r.json.supplement.id
+    const a = await call(addStack, 'POST', '/x', { cookie: carol.cookie, body: { supplementId: shakeId, schedule: { times: ['08:00'], days: [], servings: 2 } } })
+    stackId = a.json.item.id
+  })
+  it('a taken dose adds every nutrient of the table, times its servings, to the day', async () => {
+    const r = await call(logIntake, 'POST', '/x', { cookie: carol.cookie, body: { supplementId: shakeId, servings: 2, date: day2, scheduledTime: '08:00' } })
+    expect(r.status).toBe(201)
+    const d = await call(day, 'GET', '/x', { cookie: carol.cookie, params: { date: day2 } })
+    expect(d.json.totals.combined.totals).toMatchObject({ energy: 240, protein: 48, carbohydrate: 6, fat: 3, calcium: 260 })
+    const s = await call(stack, 'GET', `/api/v1/stack?date=${day2}`, { cookie: carol.cookie })
+    const dose = s.json.items.find((i: { id: string }) => i.id === stackId).today.doses[0]
+    expect(dose).toEqual({ time: '08:00', servings: 2, taken: true, intakeId: r.json.intake.id })
+  })
+  it('taking the dose back (the intake the dose names) takes its nutrients out again', async () => {
+    const s = await call(stack, 'GET', `/api/v1/stack?date=${day2}`, { cookie: carol.cookie })
+    const dose = s.json.items.find((i: { id: string }) => i.id === stackId).today.doses[0]
+    expect((await call(delIntake, 'DELETE', '/x', { cookie: carol.cookie, params: { id: dose.intakeId } })).status).toBe(200)
+    const d = await call(day, 'GET', '/x', { cookie: carol.cookie, params: { date: day2 } })
+    expect(d.json.totals.combined.totals.energy).toBeUndefined()
+    const after = await call(stack, 'GET', `/api/v1/stack?date=${day2}`, { cookie: carol.cookie })
+    expect(after.json.items.find((i: { id: string }) => i.id === stackId).today.doses[0]).toMatchObject({ taken: false, intakeId: null })
+  })
+  it('warns when a protein powder is taken as a supplement and one is also typed into the food log', async () => {
+    await call(logIntake, 'POST', '/x', { cookie: carol.cookie, body: { supplementId: shakeId, servings: 1, date: day2, scheduledTime: '08:00' } })
+    let d = await call(day, 'GET', '/x', { cookie: carol.cookie, params: { date: day2 } })
+    expect(d.json.possibleDoubleCount).toEqual([])
+    await call(addEntry, 'POST', '/x', { cookie: carol.cookie, body: { date: day2, mealSlot: 'snacks', sourceKind: 'custom', amount: 1, unit: 'serving', custom: { name: 'Myprotein Impact Whey 巧克力味', nutrients: { energy: 100, protein: 19 } } } })
+    d = await call(day, 'GET', '/x', { cookie: carol.cookie, params: { date: day2 } })
     expect(d.json.possibleDoubleCount).toHaveLength(1)
   })
 })

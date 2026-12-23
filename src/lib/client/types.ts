@@ -197,7 +197,7 @@ export interface StackItem {
   notes: string | null
   active: boolean
   supplement: Supplement
-  today: { doses: { time: string; servings: number; taken: boolean }[]; intakeCount: number }
+  today: { doses: { time: string; servings: number; taken: boolean; intakeId?: string | null }[]; intakeCount: number }
 }
 
 export type Targets = Partial<Record<'energy' | 'protein' | 'carbohydrate' | 'fat' | 'fibre' | 'sugars' | 'sodium' | 'water', number>>

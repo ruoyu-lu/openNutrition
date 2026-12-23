@@ -7,13 +7,27 @@ import { useApp } from '@/components/AppProvider'
 import { SwipeRow } from '@/components/SwipeRow'
 import Icon from '@/components/Icon'
 import { SupplementLabel } from '@/components/SupplementParts'
+import { NutrientRows } from '@/components/NutrientRows'
 import { CancelBar, Empty, ErrorBox, Header, Sheet, Skeleton, Stepper, Switch, toast, errorText, Tip } from '@/components/ui'
 import { nativeRemindersAvailable, syncNativeReminders } from '@/lib/client/nativeReminders'
 import { api, ApiError, invalidate, useApi } from '@/lib/client/api'
 import { addDays, dayHref, localISO } from '@/lib/client/format'
 import { repeatIntakePayload } from '@/lib/client/supplements'
+import { doseNutrients, orderedCodes } from '@/lib/client/supplementNutrients'
 import type { Intake, StackItem, Supplement } from '@/lib/client/types'
+import type { NutrientMap } from '@/lib/nutrients/registry'
+import { isProteinPowder } from '@/modules/supplements/normalize'
 import type { MessageKey } from '@/i18n'
+
+/** "100 kcal · Protein 24 g": the first few nutrients of a dose, for a list row. */
+function useNutrientLine() {
+  const { t, fmt } = useApp()
+  return (n: NutrientMap, max = 2) =>
+    orderedCodes(n)
+      .slice(0, max)
+      .map((c) => (c === 'energy' ? fmt.energy(n[c]!) : `${t(`nutrient.${c}` as MessageKey)} ${fmt.nutrient(c, n[c]!)}`))
+      .join(' · ')
+}
 
 export default function SupplementsPage() {
   const { t, fmt, user } = useApp()
@@ -57,6 +71,30 @@ export default function SupplementsPage() {
     }
   }
   const refresh = () => invalidate('/api/v1/stack', '/api/v1/intakes', '/api/v1/diary/', '/api/v1/analytics/')
+  const nutrientLine = useNutrientLine()
+  // one tap takes a planned dose, a second tap on a taken one takes it back
+  const [toggling, setToggling] = useState<Set<string>>(() => new Set())
+  async function toggleDose(i: StackItem, d: StackItem['today']['doses'][number]) {
+    const key = i.id + d.time
+    if (toggling.has(key)) return
+    setToggling((x) => new Set(x).add(key))
+    try {
+      if (!d.taken) await take(i, d.time, d.servings)
+      else if (d.intakeId) {
+        await api(`/api/v1/intakes/${d.intakeId}`, { method: 'DELETE' })
+        refresh()
+        toast(t('supp.undone', { name: i.supplement.name }))
+      }
+    } catch (e) {
+      toast(errorText(e, t), true)
+    } finally {
+      setToggling((x) => {
+        const n = new Set(x)
+        n.delete(key)
+        return n
+      })
+    }
+  }
   async function removeFromStack(i: StackItem) {
     try {
       await api(`/api/v1/stack/${i.id}`, { method: 'DELETE' })
@@ -173,24 +211,40 @@ export default function SupplementsPage() {
               <Fragment key={g.p}>
                 <div className="sec-t"><span>{t(`supp.part.${g.p}` as MessageKey)}</span></div>
                 <section className="sect-b mb-3">
-                  {g.list.map(({ i, d }) => (
-                    <div key={i.id + d.time} className="lrow">
-                      <span className={'supp-check' + (d.taken ? ' on' : '')} aria-hidden="true">{d.taken && <Icon name="check" />}</span>
-                      <span className="lrow-m">
-                        <span className="lrow-t clamp2">{i.supplement.name}</span>
-                        <span className="lrow-s">{d.time} · {d.servings} × {i.supplement.servingQuantity} {unitWord(i.supplement.servingUnit, t)}</span>
-                      </span>
-                      {d.taken ? <span className="small dim">{t('supp.taken')}</span> : <button className="btn tinted xs" onClick={() => take(i, d.time, d.servings)}>{t('supp.take')}</button>}
-                    </div>
-                  ))}
+                  {g.list.map(({ i, d }) => {
+                    const n = doseNutrients(i.supplement, d.servings)
+                    const what = Object.keys(n).length ? nutrientLine(n) : t('supp.noNutrients')
+                    return (
+                      <button
+                        key={i.id + d.time}
+                        type="button"
+                        className="lrow tap"
+                        role="checkbox"
+                        aria-checked={d.taken}
+                        aria-label={d.taken ? t('supp.undoOne', { name: i.supplement.name }) : t('supp.logOne', { name: i.supplement.name })}
+                        aria-busy={toggling.has(i.id + d.time) || undefined}
+                        onClick={() => void toggleDose(i, d)}
+                      >
+                        <span className={'supp-check' + (d.taken ? ' on' : '')} aria-hidden="true">{d.taken && <Icon name="check" />}</span>
+                        <span className="lrow-m">
+                          <span className="lrow-t clamp2">{i.supplement.name}</span>
+                          <span className="lrow-s truncate">
+                            {d.time} · {fmtNum(d.servings * i.supplement.servingQuantity)} {unitWord(i.supplement.servingUnit, t)} · {i.countsTowardTotals ? what : t('supp.notCounted')}
+                          </span>
+                        </span>
+                        {d.taken && <span className="small dim">{t('supp.taken')}</span>}
+                      </button>
+                    )
+                  })}
                 </section>
               </Fragment>
             ))}
+            <p className="small muted px-4 -mt-1 mb-3">{t('supp.tapHint')}</p>
           </>
         )
       })()}
 
-      <div className="sec-t"><span>{t('supp.stack')}</span><button className="text-acc-ink hit" onClick={() => setPicking(true)}>{t('supp.logIntake')}</button></div>
+      <div className="sec-t"><span>{t('supp.stack')}</span></div>
       {stack.loading && <Skeleton h={60} />}
       {stack.data && !items.length && (
         <Empty icon="pill" title={t('supp.stackEmpty')} action={<button data-tour={items.length ? undefined : 'supp-add'} className="btn tinted sm" onClick={() => { setFindMode('manage'); setFinding(true) }}>{t('supp.find')}</button>}>
@@ -207,7 +261,10 @@ export default function SupplementsPage() {
               <span className="lrow-m">
                 <span className="lrow-t flex items-center gap-1.5 min-w-0">{i.favourite && <Icon name="starFill" className="text-acc-ink flex-none text-[0.875rem]" label={t('supp.favourite')} />}<span className="truncate">{i.supplement.name}</span></span>
                 <span className="lrow-s truncate">
-                  {[i.supplement.brand, t(`supp.cat.${i.supplement.category}` as MessageKey), i.schedule?.times.join(', ')].filter(Boolean).join(' · ')}
+                  {[i.schedule?.times.join(', '), (() => {
+                    const n = doseNutrients(i.supplement, i.schedule?.servings ?? 1)
+                    return Object.keys(n).length ? nutrientLine(n) : t('supp.noNutrients')
+                  })()].filter(Boolean).join(' · ')}
                   {!i.active && ' · off'}
                 </span>
               </span>
@@ -416,6 +473,9 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
   if (!data) return null
   const s = data.supplement
   const dayNames = t('weekday.short').split(',')
+  const own = !!s.ownerId && s.source === 'user'
+  const perDose = doseNutrients(s, servings ?? 1)
+  const codes = orderedCodes(perDose)
 
   async function saveStack() {
     setBusy(true)
@@ -452,64 +512,89 @@ function ProductSheet({ data, date, onClose, onChanged }: { data: { supplement: 
     onClose()
   }
 
-  // logging is the main thing; the schedule and the label fold away (open when managing the stack)
-  const logMode = data.mode === 'log'
+  // Opened to log (from +, or a product that is not in the list yet): logging comes first.
+  // Opened from the list: what a dose adds and the plan; the day's doses are ticked in the list itself.
+  const logFirst = data.mode === 'log' || !item
+  const servingsRow = (
+    <div className="flex items-center justify-between gap-3 py-2">
+      <div>
+        <div className="text-[0.9375rem]">{t('supp.servingsPerDose')}</div>
+        <div className="small muted">{servings ? `${fmtNum(servings * s.servingQuantity)} ${unitWord(s.servingUnit, t)}` : '–'}</div>
+      </div>
+      <div style={{ width: 150 }}><Stepper value={servings} onChange={setServings} step={1} min={0.5} max={50} ariaLabel={t('supp.servingsPerDose')} /></div>
+    </div>
+  )
   return (
     <Sheet open onClose={onClose} title={s.name}>
       <div className="small muted mb-3">{[s.brand, t(`supp.cat.${s.category}` as MessageKey), t(`supp.form.${s.form}` as MessageKey)].filter(Boolean).join(' · ')}</div>
 
-      <div className="card !bg-surface">
-        <div className="flex items-center justify-between gap-3 mb-3">
-          <div>
-            <div className="text-[0.9375rem]">{t('supp.servingsPerDose')}</div>
-            <div className="small muted">{servings ? `${fmtNum(servings * s.servingQuantity)} ${unitWord(s.servingUnit, t)}` : '–'}</div>
-          </div>
-          <div style={{ width: 150 }}><Stepper value={servings} onChange={setServings} step={1} min={0.5} max={50} ariaLabel={t('supp.servingsPerDose')} /></div>
+      {logFirst && (
+        <div className="card !bg-surface">
+          {servingsRow}
+          <button className="btn primary mt-2" onClick={logNow} disabled={!servings}><Icon name="check" /> {t('supp.logIntake')}</button>
         </div>
-        <button className="btn primary" onClick={logNow} disabled={!servings}><Icon name="check" /> {t('supp.logIntake')}</button>
-      </div>
+      )}
 
-      <details className="fold" open={!logMode}>
+      {/* what one dose adds to the day: the whole point of ticking it off */}
+      <div className="sec-t"><span>{t('supp.perDose')}</span>{servings && servings !== 1 ? <span className="num">{fmtNum(servings * s.servingQuantity)} {unitWord(s.servingUnit, t)}</span> : null}</div>
+      <div className="card !bg-surface">
+        {codes.length > 0 ? (
+          <>
+            <NutrientRows nutrients={perDose} showMissing={false} />
+            {!counts && <p className="small miss mt-2">{t('supp.notCounted')}</p>}
+          </>
+        ) : (
+          <p className="small muted">{t('supp.perDoseNone')}</p>
+        )}
+        {own && (
+          <Link className="btn plain sm mt-2" href={`/supplements/new?edit=${s.id}`}><Icon name="pencil" /> {codes.length ? t('supp.editNutrients') : t('supp.fillNutrients')}</Link>
+        )}
+      </div>
+      {isProteinPowder(s) && counts && <p className="small muted px-1 mt-2">{t('supp.doubleCountHint')}</p>}
+
+      {/* to log, the plan folds away; from the list, it is open */}
+      <details className="fold mt-3" open={!logFirst}>
+      <summary>{item ? t('supp.planSection') : t('supp.addToStack')}</summary>
+      <div className="card !bg-surface mt-2">
+        {!logFirst && servingsRow}
+        <div className="lbl mt-1">{t('supp.times')}</div>
+        <div className="flex flex-wrap gap-2 mb-3">
+          {times.map((tm) => (
+            <button key={tm} className="chip on inline-flex items-center gap-1" onClick={() => setTimes((x) => x.filter((y) => y !== tm))} aria-label={`${tm} ×`}>{tm} <Icon name="xmark" /></button>
+          ))}
+          <span className="inline-flex gap-1">
+            <input type="time" className="field on2 !py-1 !w-[110px]" value={newTime} onChange={(e) => setNewTime(e.target.value)} aria-label={t('supp.times')} />
+            <button className="iconbtn" onClick={() => newTime && !times.includes(newTime) && setTimes((x) => [...x, newTime])} aria-label={t('common.add')}><Icon name="plus" /></button>
+          </span>
+        </div>
+        {times.length === 0 && <p className="small muted -mt-1 mb-3">{t('supp.noTimesHint')}</p>}
+        <div className="lbl">{t('supp.days')}</div>
+        <div className="flex flex-wrap gap-1.5 mb-3">
+          <button className={'chip' + (days.length === 0 ? ' on' : '')} onClick={() => setDays([])}>{t('supp.everyDay')}</button>
+          {DAYS.map((d) => (
+            <button key={d} className={'chip' + (days.includes(d) ? ' on' : '')} aria-pressed={days.includes(d)} onClick={() => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))}>{dayNames[d]}</button>
+          ))}
+        </div>
+        <div className="flex items-center justify-between gap-3 py-2">
+          <div><div className="text-[0.9375rem]">{t('supp.counts')}</div><div className="small muted">{t('supp.countsHint')}</div></div>
+          <Switch checked={counts} onChange={setCounts} label={t('supp.counts')} />
+        </div>
+        <div className="flex items-center justify-between gap-3 py-2">
+          <div className="text-[0.9375rem]">{t('supp.favourite')}</div>
+          <Switch checked={fav} onChange={setFav} label={t('supp.favourite')} />
+        </div>
+        <button className="btn tinted mt-2" onClick={saveStack} disabled={busy}>{item ? t('common.save') : t('supp.addToStack')}</button>
+      </div>
+      </details>
+
+      {/* the label as entered: open for a product found in the catalogue, folded for one in the list */}
+      <details className="fold" open={data.mode === 'manage' && !item}>
         <summary>{t('supp.label')}</summary>
         <div className="card !bg-surface mt-2"><SupplementLabel s={s} /></div>
-        {s.ownerId && s.source === 'user' && (
-          <Link className="btn plain mt-2" href={`/supplements/new?edit=${s.id}`}><Icon name="pencil" /> {t('supp.editOwn')}</Link>
-        )}
       </details>
 
-      <details className="fold" open={!logMode && !!item}>
-        <summary>{item ? t('supp.planSection') : t('supp.addToStack')}</summary>
-        <div className="card !bg-surface mt-2">
-          <div className="lbl">{t('supp.times')}</div>
-          <div className="flex flex-wrap gap-2 mb-3">
-            {times.map((tm) => (
-              <button key={tm} className="chip on inline-flex items-center gap-1" onClick={() => setTimes((x) => x.filter((y) => y !== tm))} aria-label={`${tm} ×`}>{tm} <Icon name="xmark" /></button>
-            ))}
-            <span className="inline-flex gap-1">
-              <input type="time" className="field on2 !py-1 !w-[110px]" value={newTime} onChange={(e) => setNewTime(e.target.value)} aria-label={t('supp.times')} />
-              <button className="iconbtn" onClick={() => newTime && !times.includes(newTime) && setTimes((x) => [...x, newTime])} aria-label={t('common.add')}><Icon name="plus" /></button>
-            </span>
-          </div>
-          {times.length === 0 && <p className="small muted -mt-1 mb-3">{t('supp.noTimesHint')}</p>}
-          <div className="lbl">{t('supp.days')}</div>
-          <div className="flex flex-wrap gap-1.5 mb-3">
-            <button className={'chip' + (days.length === 0 ? ' on' : '')} onClick={() => setDays([])}>{t('supp.everyDay')}</button>
-            {DAYS.map((d) => (
-              <button key={d} className={'chip' + (days.includes(d) ? ' on' : '')} aria-pressed={days.includes(d)} onClick={() => setDays((x) => (x.includes(d) ? x.filter((y) => y !== d) : [...x, d]))}>{dayNames[d]}</button>
-            ))}
-          </div>
-          <div className="flex items-center justify-between gap-3 py-2">
-            <div><div className="text-[0.9375rem]">{t('supp.counts')}</div><div className="small muted">{t('supp.countsHint')}</div></div>
-            <Switch checked={counts} onChange={setCounts} label={t('supp.counts')} />
-          </div>
-          <div className="flex items-center justify-between gap-3 py-2">
-            <div className="text-[0.9375rem]">{t('supp.favourite')}</div>
-            <Switch checked={fav} onChange={setFav} label={t('supp.favourite')} />
-          </div>
-          <button className="btn tinted mt-2" onClick={saveStack} disabled={busy}>{item ? t('common.save') : t('supp.addToStack')}</button>
-          {item && <button className="btn danger mt-2" onClick={remove}>{t('supp.remove')}</button>}
-        </div>
-      </details>
+      {!logFirst && <button className="btn plain mt-2" onClick={logNow} disabled={!servings}><Icon name="plusCircle" /> {t('supp.extraDose')}</button>}
+      {item && <button className="btn danger mt-2" onClick={remove}>{t('supp.remove')}</button>}
     </Sheet>
   )
 }

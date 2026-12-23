@@ -1893,6 +1893,20 @@ const zhHant: Record<MessageKey, string> = {
   "stats.change": "這段時間變化",
   "stats.dailyShare": "日均 {g} · {pct}",
   "side.log": "記錄食物",
+  "supp.tapHint": "點一下就算服用，再點一下撤銷。服用後營養成分計入當天。",
+  "supp.noNutrients": "沒有營養資料",
+  "supp.perDose": "每次服用計入",
+  "supp.perDoseNone": "還沒有填營養成分，服用後不會改變當天的營養。",
+  "supp.fillNutrients": "填寫營養成分",
+  "supp.editNutrients": "編輯營養成分",
+  "supp.extraDose": "計畫外再記一次",
+  "supp.nutritionPerServing": "營養成分（每份）",
+  "supp.nutritionHint": "照標籤上每份的數值填寫，標籤沒寫的就空著。每次服用按份數計入當天營養。",
+  "supp.moreNutrients": "維生素、礦物質和其他",
+  "supp.otherIngredients": "其他配料",
+  "supp.otherIngredientsHint": "上面沒有的成分（比如草本萃取物），或只標了化學形式重量的礦物質，填在這裡。",
+  "supp.doubleCountHint": "如果同一份蛋白粉也記在飲食裡，會算兩次：只留一邊，或者關掉下面的「計入每日總量」。",
+  "day.suppsAdded": "計入 {what}",
 }
 
 export default zhHant

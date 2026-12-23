@@ -1913,6 +1913,20 @@ const en = {
   "stats.change": "Change in this period",
   "stats.dailyShare": "{g} a day · {pct}",
   "side.log": "Log food",
+  "supp.tapHint": "Tap a dose to mark it taken, tap again to take it back. What it contains is added to the day.",
+  "supp.noNutrients": "no nutrition data",
+  "supp.perDose": "Each dose adds",
+  "supp.perDoseNone": "No nutrition entered yet, so taking it does not change the day’s nutrients.",
+  "supp.fillNutrients": "Enter nutrition",
+  "supp.editNutrients": "Edit nutrition",
+  "supp.extraDose": "Log one more dose",
+  "supp.nutritionPerServing": "Nutrition per serving",
+  "supp.nutritionHint": "Copy the per-serving values from the label; leave a field empty if the label does not say. Each dose you take adds these, times its servings, to the day.",
+  "supp.moreNutrients": "Vitamins, minerals and more",
+  "supp.otherIngredients": "Other ingredients",
+  "supp.otherIngredientsHint": "For what is not a nutrient above (a herbal extract), or a mineral given only as the weight of its chemical form.",
+  "supp.doubleCountHint": "If you also log this protein powder as food, it counts twice: keep one, or switch off “Count nutrients in daily totals” below.",
+  "day.suppsAdded": "adds {what}",
 } as const
 
 export type MessageKey = keyof typeof en

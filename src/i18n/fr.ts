@@ -1914,6 +1914,20 @@ const fr: Record<MessageKey, string> = {
   "stats.change": "Évolution sur la période",
   "stats.dailyShare": "{g} par jour · {pct}",
   "side.log": "Noter un repas",
+  "supp.tapHint": "Touchez une prise pour la noter, touchez à nouveau pour l’annuler. Ses nutriments comptent pour la journée.",
+  "supp.noNutrients": "pas de valeurs nutritionnelles",
+  "supp.perDose": "Chaque prise ajoute",
+  "supp.perDoseNone": "Aucune valeur saisie : la prise ne change pas les nutriments de la journée.",
+  "supp.fillNutrients": "Saisir les valeurs",
+  "supp.editNutrients": "Modifier les valeurs",
+  "supp.extraDose": "Noter une prise en plus",
+  "supp.nutritionPerServing": "Valeurs par portion",
+  "supp.nutritionHint": "Recopiez les valeurs par portion de l’étiquette ; laissez vide ce qu’elle ne dit pas. Chaque prise ajoute ces valeurs, fois ses portions, à la journée.",
+  "supp.moreNutrients": "Vitamines, minéraux et autres",
+  "supp.otherIngredients": "Autres ingrédients",
+  "supp.otherIngredientsHint": "Pour ce qui n’est pas ci-dessus (un extrait de plante) ou un minéral indiqué seulement par le poids de sa forme chimique.",
+  "supp.doubleCountHint": "Si vous notez aussi cette protéine en poudre comme aliment, elle compte deux fois : gardez-en une, ou désactivez « Compter les nutriments dans les totaux du jour » ci-dessous.",
+  "day.suppsAdded": "ajoute {what}",
 }
 
 export default fr

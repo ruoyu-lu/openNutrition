@@ -130,3 +130,20 @@ describe('repeatIntakePayload', () => {
     expect(repeatIntakePayload({ supplementId: null, servings: 1, countsTowardTotals: true }, '2026-12-09')).toBeNull()
   })
 })
+
+describe('what a dose adds, before it is taken (the list shows it)', () => {
+  const ing = (code: string, amount: number, source: 'declared' | 'calculated' | null = 'declared') => ({ name: code, amount, unit: 'g', form: null, amountBasis: 'nutrient' as const, nutrientCode: code, elementalAmount: amount, elementalSource: source })
+  it('scales the table by the servings and leaves out what has no amount', async () => {
+    const { doseNutrients, orderedCodes } = await import('@/lib/client/supplementNutrients')
+    const n = doseNutrients({ ingredients: [ing('protein', 24), ing('energy', 120), { ...ing('creatine', 0), elementalAmount: null }] }, 2)
+    expect(n).toEqual({ protein: 48, energy: 240 })
+    expect(orderedCodes(n)).toEqual(['energy', 'protein'])
+  })
+  it('names protein powders by category or name, in English and Chinese', async () => {
+    const { isProteinPowder } = await import('@/modules/supplements/normalize')
+    expect(isProteinPowder({ category: 'protein', name: 'Shake' })).toBe(true)
+    expect(isProteinPowder({ name: 'Myprotein Impact Whey' })).toBe(true)
+    expect(isProteinPowder({ name: '乳清蛋白' })).toBe(true)
+    expect(isProteinPowder({ category: 'omega3', name: '鱼油' })).toBe(false)
+  })
+})

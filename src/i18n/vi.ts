@@ -1911,6 +1911,20 @@ const vi: Record<MessageKey, string> = {
   "stats.change": "Thay đổi trong giai đoạn",
   "stats.dailyShare": "{g} mỗi ngày · {pct}",
   "side.log": "Ghi món ăn",
+  "supp.tapHint": "Chạm vào một liều để đánh dấu đã uống, chạm lần nữa để hoàn tác. Chất dinh dưỡng của nó được tính vào ngày.",
+  "supp.noNutrients": "chưa có dữ liệu dinh dưỡng",
+  "supp.perDose": "Mỗi liều cộng thêm",
+  "supp.perDoseNone": "Chưa nhập dinh dưỡng, nên uống sẽ không thay đổi dinh dưỡng trong ngày.",
+  "supp.fillNutrients": "Nhập dinh dưỡng",
+  "supp.editNutrients": "Sửa dinh dưỡng",
+  "supp.extraDose": "Ghi thêm một liều",
+  "supp.nutritionPerServing": "Dinh dưỡng mỗi khẩu phần",
+  "supp.nutritionHint": "Chép giá trị mỗi khẩu phần trên nhãn; để trống nếu nhãn không ghi. Mỗi liều uống cộng các giá trị này, nhân số khẩu phần, vào ngày.",
+  "supp.moreNutrients": "Vitamin, khoáng chất và khác",
+  "supp.otherIngredients": "Thành phần khác",
+  "supp.otherIngredientsHint": "Cho những gì không có ở trên (chiết xuất thảo dược), hoặc khoáng chất chỉ ghi khối lượng dạng hóa học.",
+  "supp.doubleCountHint": "Nếu bạn cũng ghi bột protein này vào món ăn, nó sẽ bị tính hai lần: chỉ giữ một bên, hoặc tắt “Tính dưỡng chất vào tổng mỗi ngày” bên dưới.",
+  "day.suppsAdded": "cộng {what}",
 }
 
 export default vi

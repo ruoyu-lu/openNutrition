@@ -1407,7 +1407,7 @@ const it: Record<MessageKey, string> = {
   'how.macrosDefault': "Proteine per kg di peso: 2,0 g per perdere, aumentare o ricomporre, 1,6 g per mantenere (1,8 g con tre o più giorni di allenamento). Grassi 0,8 g per kg, tra un quinto e circa un terzo della tua energia. I carboidrati prendono il resto.",
   'how.macrosPerKg': "Proteine e grassi per kg li hai impostati tu. A ogni check-in i grammi vengono ricalcolati dal tuo peso di tendenza, e i carboidrati prendono il resto.",
   'how.macrosNote': "Le proteine contano 4 kcal per grammo, i carboidrati 4, i grassi 9, l'alcol 7.",
-  'how.fibreWater': "Fibre: 14 g ogni 1.000 kcal, almeno 25 g. Acqua: 35 ml per kg di peso, un po' di più con tanti giorni di allenamento, tra 1,5 e 4 litri. Un pasto proteico (i puntini su Oggi) ha 0,4 g di proteine per kg, almeno 20 g.",
+  'how.fibreWater': "Fibre: 14 g ogni 1.000 kcal, almeno 25 g. Un pasto proteico (i puntini su Oggi) ha 0,4 g di proteine per kg, almeno 20 g.",
   'how.training': "Allenamento",
   'how.trainingText': "Le calorie dell'allenamento vengono mostrate ma mai aggiunte al tuo obiettivo. Il tuo consumo misurato le contiene già, rimangiarle le conterebbe due volte. I giorni di allenamento possono avere di più e quelli di riposo di meno, la settimana resta uguale.",
   'how.refs': "Vitamine e minerali",

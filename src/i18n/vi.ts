@@ -1366,7 +1366,7 @@ const vi: Record<MessageKey, string> = {
   'how.macrosDefault': "Protein theo kg cân nặng: 2,0 g khi giảm, tăng cân hoặc tái cấu trúc cơ thể, 1,6 g khi giữ cân (1,8 g nếu tập từ ba ngày trở lên). Chất béo 0,8 g mỗi kg, trong khoảng một phần năm đến khoảng một phần ba năng lượng. Carb lấy phần còn lại.",
   'how.macrosPerKg': "Bạn tự đặt đạm và chất béo theo kg. Mỗi lần đánh giá, số gam được tính lại từ cân nặng xu hướng của bạn, và tinh bột lấy phần còn lại.",
   'how.macrosNote': "Đạm tính 4 kcal mỗi gam, tinh bột 4, chất béo 9, cồn 7.",
-  'how.fibreWater': "Chất xơ: 14 g cho mỗi 1.000 kcal, ít nhất 25 g. Nước: 35 ml mỗi kg cân nặng, nhiều hơn một chút nếu có nhiều ngày tập, trong khoảng 1,5 đến 4 lít. Một bữa ăn giàu đạm (các chấm trên Hôm nay) là bữa có 0,4 g đạm mỗi kg, ít nhất 20 g.",
+  'how.fibreWater': "Chất xơ: 14 g cho mỗi 1.000 kcal, ít nhất 25 g. Một bữa ăn giàu đạm (các chấm trên Hôm nay) là bữa có 0,4 g đạm mỗi kg, ít nhất 20 g.",
   'how.training': "Tập luyện",
   'how.trainingText': "Kcal tập luyện được hiển thị nhưng không bao giờ cộng vào mục tiêu. Mức đốt đo được đã bao gồm chúng, nên ăn bù sẽ thành tính hai lần. Ngày tập có thể được ăn nhiều hơn và ngày nghỉ ít hơn, tổng cả tuần vẫn như cũ.",
   'how.refs': "Vitamin và khoáng chất",

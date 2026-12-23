@@ -4,7 +4,8 @@
 import type { RingSpec } from '@/components/ActivityRings'
 import type { User } from './types'
 
-export const RING_METRICS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water', 'supplements'] as const
+// water was one until the water tracking went (Dec 2026); a saved water ring is dropped when read
+export const RING_METRICS = ['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'supplements'] as const
 export type RingMetric = (typeof RING_METRICS)[number]
 export const RING_COLORS = ['pearl', 'coral', 'amber', 'lime', 'jade', 'sky', 'violet', 'rose', 'slate'] as const
 /** bolder, fully saturated swatches next to the soft ones (#10) */
@@ -31,7 +32,7 @@ const LEGACY: Record<string, RingColor> = { red: 'coral', green: 'lime', cyan: '
 export const ringColor = (c: RingColor) => (isHexColor(c) ? c : `var(--rc-${c})`)
 
 export function userRings(user: User): RingConf[] {
-  const r = user.settings.rings
+  const r = user.settings.rings?.filter((x): x is typeof x & { metric: RingMetric } => (RING_METRICS as readonly string[]).includes(x.metric))
   if (!r || !r.length) return DEFAULT_RINGS
   return r.slice(0, MAX_RINGS).map((x) => ({ metric: x.metric, color: (ALL_SWATCHES as readonly string[]).includes(x.color) || isHexColor(x.color) ? (x.color as RingColor) : (LEGACY[x.color] ?? 'pearl') }))
 }

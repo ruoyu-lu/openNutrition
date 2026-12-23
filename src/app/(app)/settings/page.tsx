@@ -95,7 +95,7 @@ function SettingsRoot({ cur, ai, og, login, signOut }: { cur: Targets | null | u
       <Section title={t('settings.group.goals')}>
         <SettingsLink id="targets" value={cur?.energy !== undefined ? fmt.energy(cur.energy) : t('settings.notSet')} />
         <SettingsLink id="rings" value={<RingDots />} />
-        <SettingsLink id="drinks" value={cur?.water ? fmt.litres(cur.water) : t('settings.notSet')} />
+        <SettingsLink id="fasting" value={user.settings.fasting?.enabled ? t('settings.on') : t('settings.off')} />
       </Section>
       <Section title={t('settings.group.logging')}>
         <SettingsLink id="meals" value={String(user.settings.mealSlots.length)} />

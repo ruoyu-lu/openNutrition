@@ -110,15 +110,6 @@ test('#7 sign in on another device with a one-time code', async ({ page, browser
   await other.close()
 })
 
-test('Imperial: drinks in fl oz (Discord)', async ({ page }) => {
-  await account(page, 'oz')
-  await page.request.patch('/api/v1/me', { data: { unitSystem: 'imperial' } })
-  await page.goto('/')
-  await expect(page.getByRole('button', { name: '+8 fl oz' }).first()).toBeVisible()
-  await page.getByRole('button', { name: '+8 fl oz' }).first().click()
-  await expect(page.locator('.water-head b')).toHaveText('8 fl oz')
-})
-
 test('#10 a bold swatch and your own ring colour are saved', async ({ page }) => {
   await account(page, 'col')
   await page.goto('/settings/rings')

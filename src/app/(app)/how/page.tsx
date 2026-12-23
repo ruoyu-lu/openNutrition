@@ -17,7 +17,7 @@ interface CheckIn {
 
 
 // the papers and tables behind the numbers; citations stay as published
-const SOURCES: { what: 'rest' | 'kcalPerKg' | 'pace' | 'protein' | 'perMeal' | 'fibre' | 'water' | 'refs'; cite: string; href?: string }[] = [
+const SOURCES: { what: 'rest' | 'kcalPerKg' | 'pace' | 'protein' | 'perMeal' | 'fibre' | 'refs'; cite: string; href?: string }[] = [
   { what: 'rest', cite: 'Mifflin MD, St Jeor ST, et al. A new predictive equation for resting energy expenditure in healthy individuals. Am J Clin Nutr. 1990;51(2):241-247.' },
   { what: 'kcalPerKg', cite: 'Hall KD. What is the required energy deficit per unit weight loss? Int J Obes. 2008;32(3):573-576.' },
   { what: 'pace', cite: 'Garthe I, Raastad T, et al. Effect of two different weight-loss rates on body composition and strength and power-related performance in elite athletes. Int J Sport Nutr Exerc Metab. 2011;21(2):97-104.' },
@@ -25,7 +25,6 @@ const SOURCES: { what: 'rest' | 'kcalPerKg' | 'pace' | 'protein' | 'perMeal' | '
   { what: 'protein', cite: 'Morton RW, Murphy KT, et al. A systematic review, meta-analysis and meta-regression of the effect of protein supplementation on resistance training-induced gains in muscle mass and strength in healthy adults. Br J Sports Med. 2018;52(6):376-384.' },
   { what: 'perMeal', cite: 'Schoenfeld BJ, Aragon AA. How much protein can the body use in a single meal for muscle-building? J Int Soc Sports Nutr. 2018;15:10.' },
   { what: 'fibre', cite: 'Institute of Medicine. Dietary Reference Intakes for Energy, Carbohydrate, Fiber, Fat, Fatty Acids, Cholesterol, Protein, and Amino Acids. National Academies Press; 2005.' },
-  { what: 'water', cite: 'EFSA Panel on Dietetic Products, Nutrition and Allergies. Scientific Opinion on Dietary Reference Values for water. EFSA Journal. 2010;8(3):1459.' },
   { what: 'refs', cite: 'National Institutes of Health, Office of Dietary Supplements. Nutrient Recommendations and Databases (Dietary Reference Intakes).', href: 'https://ods.od.nih.gov/HealthInformation/nutrientrecommendations.aspx' },
 ]
 

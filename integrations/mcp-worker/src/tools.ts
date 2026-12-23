@@ -45,7 +45,8 @@ interface Entry {
 interface Day {
   date: string
   meals: { id: string; name: string; entries: Entry[]; subtotal: { totals: Record<string, number> } }[]
-  drinks?: { ml?: number }
+  /** entries logged as drinks in the past (water tracking went in Dec 2026); still part of the totals */
+  drinks?: { entries?: Entry[]; subtotal?: { totals: Record<string, number> } }
   totals: { food: { totals: Record<string, number> }; combined: { totals: Record<string, number> } }
 }
 
@@ -143,9 +144,12 @@ async function daySummary(api: Api, date: string) {
   for (const k of ['energy', 'protein', 'carbohydrate', 'fat', 'fibre'] as const) if (goal[k]) left[LABEL[k]] = k === 'energy' ? Math.round(goal[k] - (eaten[k] ?? 0)) : r1(goal[k] - (eaten[k] ?? 0))
   return {
     date,
-    meals: day.meals.map((m) => ({ meal: m.id, name: m.name, ...keyNutrients(m.subtotal.totals), entries: m.entries.map(entrySummary) })),
+    meals: [
+      ...day.meals.map((m) => ({ meal: m.id, name: m.name, ...keyNutrients(m.subtotal.totals), entries: m.entries.map(entrySummary) })),
+      // drinks logged before the water tracking went: shown so the total adds up
+      ...(day.drinks?.entries?.length ? [{ meal: 'drinks', name: 'Drinks', ...keyNutrients(day.drinks.subtotal?.totals ?? {}), entries: day.drinks.entries.map(entrySummary) }] : []),
+    ],
     total: keyNutrients(eaten),
-    ...(day.drinks?.ml ? { water_ml: Math.round(day.drinks.ml) } : {}),
     targets: keyNutrients(goal),
     remaining: left,
   }

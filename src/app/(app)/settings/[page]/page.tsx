@@ -18,6 +18,8 @@ export default function SettingsSubPage() {
   const prev = useSyncExternalStore(noop, () => backPath(null), () => null)
   // the old "Today screen" page: the day's layout is fixed now
   if (page === 'today') redirect('/settings/look')
+  // the old Drinks page: only fasting is left of it
+  if (page === 'drinks') redirect('/settings/fasting')
   if (!(page in PAGES)) notFound()
   const id = page as PageId
   const up = 'parent' in PAGES[id] ? (PAGES[id] as { parent: string }).parent : null

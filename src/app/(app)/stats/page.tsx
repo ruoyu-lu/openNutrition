@@ -73,7 +73,6 @@ export default function StatsPage() {
   const rings = userRings(user)
   const [heatMetric, setHeatMetric] = useState<RingMetric>(rings[0]?.metric ?? 'energy')
   const [micro, setMicro] = useState<NutrientCode>('fibre')
-  const [drinkMetric, setDrinkMetric] = useState<'water' | 'alcohol' | 'caffeine'>('water')
   const [supp, setSupp] = useState(0)
   const data = h.data
   const locale = intlLocale(user.locale)
@@ -124,10 +123,6 @@ export default function StatsPage() {
     if (f === undefined && s === undefined) return []
     return [{ t: ms(d.date), y: (f ?? 0) + (s ?? 0), d: d.date, note: d.partial.includes(micro) ? t('insights.incomplete') : undefined }]
   })
-  const drinkPts: ChartPoint[] = past.flatMap((d) => {
-    const v = drinkMetric === 'water' ? (d.water || undefined) : d.food[drinkMetric]
-    return v === undefined ? [] : [{ t: ms(d.date), y: drinkMetric === 'water' ? v / 1000 : v, d: d.date }]
-  })
   const suppSel = data?.supplements[supp]
   const suppPts: ChartPoint[] = suppSel ? Object.entries(suppSel.byDate).sort().map(([d, v]) => ({ t: ms(d), y: v, d })) : []
   const heatDays: HeatDay[] = (year.data?.days ?? []).map((d) => ({ date: d.date, value: d.values[heatMetric], goal: d.targets[heatMetric], logged: d.logged }))
@@ -159,12 +154,6 @@ export default function StatsPage() {
       if (!r.length) return r
       if (data?.weightGoal?.kg) r.push([t('insights.target'), `${fmt.num(fmt.weightValue(data.weightGoal.kg), 1)} ${fmt.weightUnit}`])
       if (wDelta !== null) r.push([t('stats.change'), `${wDelta > 0 ? '+' : ''}${fmt.num(fmt.weightValue(wDelta), 1)} ${fmt.weightUnit}`])
-      return r
-    }
-    if (id === 'drinks') {
-      const unit = drinkMetric === 'water' ? fmt.litreUnit : drinkMetric === 'alcohol' ? fmt.gramUnit : 'mg'
-      const r = three(drinkPts.map((p) => p.y), (v) => `${fmt.num(v, drinkMetric === 'water' ? 1 : 0)} ${unit}`)
-      if (r.length && drinkMetric === 'water' && lastTargets?.water) r.push([t('insights.target'), `${fmt.num(lastTargets.water / 1000, 1)} ${unit}`])
       return r
     }
     if (id === 'micros') return three(microPts.map((p) => p.y), (v) => fmt.nutrient(micro, v))
@@ -297,24 +286,6 @@ export default function StatsPage() {
               <p className="small muted mt-2">{t('insights.avgNote')}</p>
             </section>
           ),
-          drinks: ranged && (
-            <section className="card" aria-labelledby="drk-h">
-              <h2 id="drk-h" className="h-ic"><Icon name="glass" />{t('drinks.title')}</h2>
-              <div className="seg-range">
-                <Segmented value={drinkMetric} onChange={setDrinkMetric} options={(['water', 'alcohol', 'caffeine'] as const).map((m) => ({ value: m, label: <span className="text-[0.8125rem]">{t(`nutrient.${m}` as MessageKey)}</span> }))} />
-              </div>
-              <LineChart
-                {...chart}
-                points={drinkPts}
-                h={140}
-                color={drinkMetric === 'water' ? 'var(--rc-sky)' : drinkMetric === 'alcohol' ? 'var(--purple)' : '#a2785c'}
-                unit={drinkMetric === 'water' ? 'l' : drinkMetric === 'alcohol' ? 'g' : 'mg'}
-                goal={drinkMetric === 'water' && lastTargets?.water ? lastTargets.water / 1000 : null}
-                formatValue={(v) => fmt.num(v, drinkMetric === 'water' ? 1 : 0)}
-                label={t(`nutrient.${drinkMetric}` as MessageKey)}
-              />
-            </section>
-          ),
           micros: ranged && (
             <section className="card" aria-labelledby="mic-h">
               <h2 id="mic-h" className="h-ic"><Icon name="leaf" />{t('insights.micros')}</h2>
@@ -358,7 +329,6 @@ export default function StatsPage() {
         if (focus) return <>{STATS_RANGED.includes(focus) && picker}{cards[focus]}{ranged && <Summary rows={summaryRows(focus)} />}</>
         // pinned: the cards with one number and a curve, as Health's summary tiles
         const lastW = weights[weights.length - 1]
-        const waterDays = logged.filter((d) => d.water > 0)
         const protDays = logged.filter((d) => d.food.protein !== undefined)
         // days with an energy goal in the period, and those that landed within 10 % of it
         const goalDays = (year.data?.days ?? []).filter((d) => d.date >= from && d.date < to && d.logged && d.targets.energy && d.values.energy !== undefined)
@@ -368,7 +338,6 @@ export default function StatsPage() {
           weight: { icon: 'scale', color: 'var(--purple)', value: lastW ? <>{fmt.num(fmt.weightValue(lastW.weightKg), 1)}<small> {fmt.weightUnit}</small></> : none, spark: weights.map((w) => w.weightKg) },
           calories: { icon: 'flame', color: colorOf('energy'), value: avgEnergy !== null ? <>{fmt.energyNum(avgEnergy)}<small> {fmt.energyUnit}</small></> : none, spark: energyDays.map((d) => d.food.energy!) },
           macros: { icon: 'wheat', color: colorOf('protein'), value: protDays.length ? <>{fmt.num(protDays.reduce((x, d) => x + d.food.protein!, 0) / protDays.length, 0)}<small> {fmt.gramUnit} {t('nutrient.protein')}</small></> : none, spark: protDays.map((d) => d.food.protein!) },
-          drinks: { icon: 'glass', color: 'var(--rc-sky)', value: waterDays.length ? <>{fmt.num(waterDays.reduce((x, d) => x + d.water, 0) / waterDays.length / 1000, 1)}<small> {fmt.litreUnit}</small></> : none, spark: waterDays.map((d) => d.water) },
           heatmap: { icon: 'target', color: 'var(--green)', value: goalDays.length ? <>{goalDays.filter(hit).length}<small> / {goalDays.length} {t('insights.tile.days')}</small></> : none, spark: [] },
         }
         const pinned = shown.filter((id) => pin[id])
@@ -402,7 +371,7 @@ export default function StatsPage() {
                   <span className="lrow-c"><Icon name="chevronRight" /></span>
                 </Link>
               ))}
-              {(['heatmap', 'weight', 'calories', 'macros', 'drinks'] as const).filter((id) => !pinned.includes(id)).map((id) => (
+              {(['heatmap', 'weight', 'calories', 'macros'] as const).filter((id) => !pinned.includes(id)).map((id) => (
                 <Link key={id} href={`/stats?m=${id}`} className="lrow tap">
                   <span className="lrow-i" style={{ '--tint': pin[id]!.color } as React.CSSProperties}><Icon name={pin[id]!.icon} /></span>
                   <span className="lrow-m"><span className="lrow-t">{cardName(id)}</span></span>

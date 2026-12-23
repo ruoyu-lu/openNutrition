@@ -1,8 +1,8 @@
-// Web push for the reminders (water, supplements, weigh-in, protein, logging, the week, a fast).
-// Quiet hours are kept in sendTo, the one door every push goes through. The VAPID key pair comes from VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY,
-// or is created once and kept in app_config, so a fresh server needs no setup. A reminder goes
-// out when someone has fallen behind their water goal for the time of day, inside the window
-// they chose, at most once per chosen interval. Nothing is sent to anyone who did not turn it on.
+// Web push for the reminders (supplements, weigh-in, protein, logging, the week, a fast; water
+// reminders went in Dec 2026). Quiet hours are kept in sendTo, the one door every push goes
+// through. The VAPID key pair comes from VAPID_PUBLIC_KEY/VAPID_PRIVATE_KEY, or is created once
+// and kept in app_config, so a fresh server needs no setup. Nothing is sent to anyone who did not
+// turn it on.
 import { and, eq, inArray, ne, sql } from 'drizzle-orm'
 import webpush from 'web-push'
 import { z } from 'zod'
@@ -12,7 +12,7 @@ import { translator } from '@/i18n/all'
 import { HttpError } from '@/server/http'
 import type { User } from '@/server/session'
 import { targetHistory, targetsOn } from '../account/service'
-import { DRINKS_SLOT, waterMl } from '../diary/service'
+import { DRINKS_SLOT } from '../diary/service'
 import { listStack } from '../supplements/service'
 import { intlLocale } from '@/i18n/locales'
 
@@ -80,8 +80,6 @@ export interface PushMessage {
   url?: string
   /** a "Taken" button that logs these doses straight from the notification */
   take?: { date: string; items: { supplementId: string; servings: number; time: string }[]; label: string; done: string }
-  /** a "+250 ml" button that logs water straight from the notification */
-  drink?: { ml: number; name: string; label: string; date: string; attribution: string; done?: string; doneBody?: string }
 }
 
 /**
@@ -162,62 +160,6 @@ export function quietNow(settings: Pick<UserSettings, 'quietHours' | 'timezone' 
   if (!settings.quietHours?.enabled) return false
   const tz = settings.timezone && isTimeZone(settings.timezone) ? settings.timezone : 'Europe/Zurich'
   return inQuietHours(settings.quietHours, localNow(now, tz, settings.dayStartHour).minutes)
-}
-
-/**
- * Whether a water reminder is due: inside the window, more than a glass behind the share of the
- * goal that should be drunk by now, goal not reached, and the last reminder long enough ago.
- */
-export function waterReminderDue(o: { minutes: number; from: string; to: string; everyMin: number; goalMl: number; drankMl: number; lastSentMs: number | null; nowMs: number }): boolean {
-  const a = toMin(o.from)
-  const b = toMin(o.to)
-  if (b <= a || o.minutes < a || o.minutes > b || !o.goalMl) return false
-  if (o.drankMl >= o.goalMl) return false
-  if (o.lastSentMs !== null && o.nowMs - o.lastSentMs < o.everyMin * 60_000) return false
-  const expected = (o.goalMl * (o.minutes - a)) / (b - a)
-  return expected - o.drankMl >= 250
-}
-
-const lastSent = new Map<string, number>()
-
-/** One pass of the reminder loop; returns how many users were reminded. */
-export async function waterTick(db: Db, now = new Date()): Promise<number> {
-  const rows = await db
-    .select({ id: users.id, locale: users.locale, settings: users.settings, unitSystem: users.unitSystem })
-    .from(users)
-    .where(sql`(${users.settings} -> 'waterReminders' ->> 'enabled')::boolean is true`)
-  let reminded = 0
-  for (const u of rows) {
-    const r = u.settings.waterReminders
-    if (!r?.enabled) continue
-    const tz = u.settings.timezone && isTimeZone(u.settings.timezone) ? u.settings.timezone : 'Europe/Zurich'
-    const local = localNow(now, tz, u.settings.dayStartHour)
-    const goal = targetsOn(await targetHistory(db, u.id), local.date)?.water
-    if (!goal) continue
-    // every entry of the day: a drink logged with a meal counts as well
-    const drinks = await db
-      .select({ mealSlot: diaryEntries.mealSlot, name: diaryEntries.name, snapshot: diaryEntries.snapshot, amount: diaryEntries.amount, unit: diaryEntries.unit, equivalentQuantity: diaryEntries.equivalentQuantity, equivalentUnit: diaryEntries.equivalentUnit, nutrients: diaryEntries.nutrients })
-      .from(diaryEntries)
-      .where(and(eq(diaryEntries.userId, u.id), eq(diaryEntries.date, local.date)))
-    const drank = Math.round(drinks.reduce((a, e) => a + waterMl(e), 0))
-    if (!waterReminderDue({ minutes: local.minutes, from: r.from, to: r.to, everyMin: r.everyMin, goalMl: goal, drankMl: drank, lastSentMs: lastSent.get(u.id) ?? null, nowMs: now.getTime() })) continue
-    const t = translator(u.locale)
-    // litres, or fl oz with Imperial; the one-tap glass is 250 ml or 8 fl oz
-    const oz = u.unitSystem === 'imperial'
-    const glass = oz ? 237 : 250
-    const vol = (ml: number) => (oz ? `${Math.round(ml / 29.5735295625)} fl oz` : `${(ml / 1000).toFixed(1)} l`)
-    const glassText = oz ? '8 fl oz' : '250 ml'
-    const sent = await sendTo(db, u.id, {
-      title: t('push.water.title'),
-      body: t('push.water.body', { drank: vol(drank), goal: vol(goal) }),
-      tag: 'water',
-      url: '/',
-      drink: { ml: glass, name: t('drinks.kind.water'), label: t('push.water.action', { glass: glassText }), date: local.date, attribution: t('drinks.attribution'), done: t('push.water.done', { glass: glassText }), doneBody: t('push.water.doneBody', { drank: vol(drank + glass), goal: vol(goal) }) },
-    }, { now })
-    lastSent.set(u.id, now.getTime())
-    if (sent) reminded++
-  }
-  return reminded
 }
 
 /** Doses due in the last few minutes that are still open, grouped by time: one push per time. */

@@ -6,7 +6,6 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import Icon from './Icon'
 import { useApp } from './AppProvider'
-import { DrinkSheet, quickWater } from './DrinkSheet'
 import { FoodSheet, logLast, sheetFoodFromFood, type SheetFood } from './FoodSheet'
 import { FoodRow } from './FoodRow'
 import { NumberInput, Sheet, toast, errorText } from './ui'
@@ -34,15 +33,6 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
   const m = meal ?? defaultMeal(user.settings.mealSlots)
   const [food, setFood] = useState<SheetFood | null>(null)
   const [weight, setWeight] = useState<number | null>(null)
-  const [drink, setDrink] = useState(false)
-  const water = async (n: number) => {
-    try {
-      await quickWater(n, d, t)
-      toast(t('drinks.logged', { ml: fmt.volume(n), name: t('drinks.kind.water') }))
-    } catch (e) {
-      toast(errorText(e, t), true)
-    }
-  }
   const stack = useApi<{ items: StackItem[] }>(open ? `/api/v1/stack?date=${d}` : null)
   const recent = useApi<{ items: Food[] }>(open ? '/api/v1/foods/recent' : null)
   const saved = useApi<{ items: { id: string; name: string; items: unknown[]; totals: { totals: { energy?: number } } }[] }>(open ? '/api/v1/saved-meals' : null)
@@ -179,12 +169,6 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
           </>
         )}
 
-        <div className="sec-t !mt-0"><span className="h-ic"><Icon name="glass" />{t('drinks.title')}</span></div>
-        <div className="water-actions mb-4">
-          {fmt.glasses.map((g) => <button key={g} className="btn tinted" onClick={() => water(g)}>+{fmt.volume(g)}</button>)}
-          <button className="btn" onClick={() => { onClose(); setDrink(true) }}><Icon name="plus" /> {t('drinks.other')}</button>
-        </div>
-
         <div className="sec-t !mt-0"><span className="h-ic"><Icon name="scale" />{t('insights.weight')}</span></div>
         <div className="flex gap-2 mb-2">
           <NumberInput className="field on2" value={weight} onChange={setWeight} placeholder={`${t('track.weightToday')} (${fmt.weightUnit})`} ariaLabel={t('insights.weight')} />
@@ -192,7 +176,6 @@ export function AddSheet({ open, onClose, date, meal }: { open: boolean; onClose
         </div>
       </Sheet>
       <FoodSheet open={!!food} onClose={() => setFood(null)} food={food} date={d} meal={m} sourceKind="recent" />
-      <DrinkSheet open={drink} onClose={() => setDrink(false)} date={d} />
     </>
   )
 }

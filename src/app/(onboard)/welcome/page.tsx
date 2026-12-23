@@ -59,7 +59,7 @@ export default function WelcomePage() {
   const dotColor = (k: string) => {
     const r = myRings.find((x) => x.metric === k)
     if (r) return ringColor(r.color)
-    return ({ energy: ringColor('pearl'), protein: ringColor('coral'), carbohydrate: ringColor('sky'), fat: 'var(--fat)', fibre: 'var(--grey)', water: 'var(--rc-sky)' } as Record<string, string>)[k]
+    return ({ energy: ringColor('pearl'), protein: ringColor('coral'), carbohydrate: ringColor('sky'), fat: 'var(--fat)', fibre: 'var(--grey)' } as Record<string, string>)[k]
   }
 
   const [step, setStep] = useState<Step>(steps[0])
@@ -101,7 +101,7 @@ export default function WelcomePage() {
   const year = new Date().getFullYear()
   const bodyOk = restingOk && !!sex && !!birthYear && birthYear > year - 100 && birthYear < year - 12 && !!heightCm && heightCm > 100 && heightCm < 250 && !!weightKg && weightKg > 30 && weightKg < 300
   const suggestion = goal && bodyOk && everyday ? suggestTargets({ goal, pace, sex: sex!, calcAs: sex === 'other' && calcAs !== 'avg' ? calcAs : undefined, birthYear: birthYear!, heightCm: heightCm!, weightKg: weightKg!, everyday, trainingDays, restingKcal: resting ?? undefined }, year) : null
-  const final = suggestion ? { energy: suggestion.energy, protein: suggestion.protein, carbohydrate: suggestion.carbohydrate, fat: suggestion.fat, fibre: suggestion.fibre, water: suggestion.water, ...edits } : null
+  const final = suggestion ? { energy: suggestion.energy, protein: suggestion.protein, carbohydrate: suggestion.carbohydrate, fat: suggestion.fat, fibre: suggestion.fibre, ...edits } : null
 
   const visible = steps.filter((s) => s !== 'pace' || goal === 'lose' || goal === 'gain')
   const idx = visible.indexOf(step)
@@ -357,23 +357,23 @@ export default function WelcomePage() {
               </div>
             </div>
             <div className="sect-b mb-3">
-              {(['energy', 'protein', 'carbohydrate', 'fat', 'fibre', 'water'] as const).map((k, i) => (
+              {(['energy', 'protein', 'carbohydrate', 'fat', 'fibre'] as const).map((k, i) => (
                 <div key={k} className="lrow stagger" style={{ '--i': i } as React.CSSProperties}>
                   <span className="t-dot" style={{ background: dotColor(k) }} />
                   <span className="lrow-m"><span className="lrow-t">{t(`nutrient.${k}` as MessageKey)}</span></span>
                   {editing ? (
                     <NumberInput
                       className="t-in num"
-                      value={k === 'energy' && user.energyUnit === 'kj' && final[k] ? Math.round(final[k]! * 4.184) : k === 'water' && final[k] ? fmt.fromMl(final[k]!) : (final[k] ?? null)}
-                      onChange={(v) => setEdits((s) => ({ ...s, [k]: k === 'energy' && user.energyUnit === 'kj' && v !== null ? v / 4.184 : k === 'water' && v !== null ? Math.round(fmt.toMl(v)) : v }))}
+                      value={k === 'energy' && user.energyUnit === 'kj' && final[k] ? Math.round(final[k]! * 4.184) : (final[k] ?? null)}
+                      onChange={(v) => setEdits((s) => ({ ...s, [k]: k === 'energy' && user.energyUnit === 'kj' && v !== null ? v / 4.184 : v }))}
                       ariaLabel={t(`nutrient.${k}` as MessageKey)}
                     />
                   ) : (
                     <span className="lrow-v !text-[var(--label)] num">
-                      {final[k] === null || final[k] === undefined ? '–' : <CountUp value={k === 'water' ? fmt.fromMl(final[k]!) : final[k]!} format={k === 'energy' ? fmt.energyNum : (v) => fmt.num(v, 0)} />}
+                      {final[k] === null || final[k] === undefined ? '–' : <CountUp value={final[k]!} format={k === 'energy' ? fmt.energyNum : (v) => fmt.num(v, 0)} />}
                     </span>
                   )}
-                  <span className="t-u">{k === 'energy' ? fmt.energyUnit : k === 'water' ? fmt.volumeUnit : 'g'}</span>
+                  <span className="t-u">{k === 'energy' ? fmt.energyUnit : 'g'}</span>
                 </div>
               ))}
             </div>

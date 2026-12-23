@@ -34,7 +34,7 @@ test('320 px: every main screen fits and keeps its values whole', async ({ page 
     expect.soft(problems, path).toEqual([])
   }
 
-  // the sheets: Track's four tiles, the drink kinds, the macros of an entry
+  // the sheets: Track's four tiles, the macros of an entry
   const cut = (sel: string) =>
     page.evaluate((sel) => {
       const out: string[] = []
@@ -49,10 +49,6 @@ test('320 px: every main screen fits and keeps its values whole', async ({ page 
   await page.getByRole('button', { name: 'Track' }).click()
   await expect(page.getByRole('dialog').getByText('Supplement', { exact: true })).toBeVisible()
   expect.soft(await cut('[role=dialog] .grid-cols-4 button > span:last-child'), 'Track tiles').toEqual([])
-  await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Other' }).first().click()
-  await expect(page.getByRole('radio', { name: /Energy drink/ })).toBeVisible()
-  expect.soft(await cut('.dk-n'), 'drink kinds').toEqual([])
   await page.keyboard.press('Escape')
   await page.goto(`/?date=${daysAgo(1)}`)
   await page.locator('section[aria-label="Lunch"]').getByText('Chicken rice bowl').click()

@@ -35,7 +35,8 @@ import { intlLocale } from '@/i18n/locales'
 export const PAGES = {
   targets: { title: 'settings.targets', icon: 'target', tint: 'var(--green)' },
   rings: { title: 'rings.title', icon: 'circle', tint: 'var(--rc-coral)' },
-  drinks: { title: 'drinks.title', icon: 'glass', tint: 'var(--rc-sky)' },
+  // fasting had its place on the old Drinks page; the water goal went with the water tracking (Dec 2026)
+  fasting: { title: 'fast.title', icon: 'moon', tint: 'var(--purple)' },
   notifications: { title: 'notif.title', icon: 'bell', tint: 'var(--red)' },
   meals: { title: 'settings.meals', icon: 'utensils', tint: 'var(--orange)' },
   plan: { title: 'mplan.title', icon: 'calendar', tint: 'var(--green)', parent: 'meals' },
@@ -62,8 +63,8 @@ export function SettingsPageBody({ page }: { page: PageId }) {
       return <TargetsPage />
     case 'rings':
       return <RingsPage />
-    case 'drinks':
-      return <DrinksPage />
+    case 'fasting':
+      return <FastingPage />
     case 'meals':
       return <MealsPage />
     case 'plan':
@@ -256,7 +257,6 @@ const TARGET_FIELDS: [keyof Targets, string][] = [
   ['fibre', 'g'],
   ['sugars', 'g'],
   ['sodium', 'mg'],
-  ['water', 'ml'],
 ]
 
 function TargetsForm({ current, history, kj }: { current: Targets | null; history: { effectiveFrom: string }[]; kj: boolean }) {
@@ -267,7 +267,7 @@ function TargetsForm({ current, history, kj }: { current: Targets | null; histor
     return r ? ringColor(r.color) : 'var(--grey)'
   }
   const conv = (v: number | undefined) => (v === undefined ? null : kj ? Math.round(v * 4.184) : v)
-  const initial = Object.fromEntries(TARGET_FIELDS.map(([k]) => [k, k === 'energy' ? conv(current?.energy) : k === 'water' && current?.water ? fmt.fromMl(current.water) : (current?.[k] ?? null)])) as Record<string, number | null>
+  const initial = Object.fromEntries(TARGET_FIELDS.map(([k]) => [k, k === 'energy' ? conv(current?.energy) : (current?.[k] ?? null)])) as Record<string, number | null>
   const [vals, setVals] = useState(initial)
   const today = localISO()
   const [from, setFrom] = useState(today)
@@ -286,7 +286,7 @@ function TargetsForm({ current, history, kj }: { current: Targets | null; histor
   const dirty = JSON.stringify(vals) !== JSON.stringify(initial) || from !== today || JSON.stringify(pk) !== JSON.stringify(savedPk)
   async function save() {
     const targets: Record<string, number> = {}
-    for (const [k, v] of Object.entries(vals)) if (v !== null) targets[k] = k === 'energy' && kj ? v / 4.184 : k === 'water' ? Math.round(fmt.toMl(v)) : v
+    for (const [k, v] of Object.entries(vals)) if (v !== null) targets[k] = k === 'energy' && kj ? v / 4.184 : v
     setBusy(true)
     try {
       // from a past date on means up to today too: the later targets in between make way (#94)
@@ -389,8 +389,8 @@ function TargetsForm({ current, history, kj }: { current: Targets | null; histor
                 </>
               ) : (
                 <>
-                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${k === 'water' ? fmt.volumeUnit : u})`} />
-                  <span className="t-u">{k === 'water' ? fmt.volumeUnit : u}</span>
+                  <NumberInput id={'t-' + k} className="t-in num" value={vals[k]} onChange={(v) => setField(k, v)} placeholder="–" ariaLabel={`${t(`nutrient.${k}` as MessageKey)} (${u})`} />
+                  <span className="t-u">{u}</span>
                   {(k === 'protein' || k === 'carbohydrate' || k === 'fat') && <span className="t-pct num">{share(k) !== null ? fmt.pct(share(k)!) : ''}</span>}
                 </>
               )}
@@ -510,46 +510,13 @@ function RingsPage() {
   )
 }
 
-// ------------------------------------------------------------------- drinks --
+// ------------------------------------------------------------------ fasting --
 
-function DrinksPage() {
-  const { t, fmt, user } = useApp()
+function FastingPage() {
+  const { t, user } = useApp()
   const patch = usePatchMe()
-  const targets = useApi<TargetsResp>('/api/v1/me/targets')
-  const cur = targets.data?.base ?? targets.data?.current ?? null
-  const [goal, setGoal] = useState<number | null>(null)
-  const shownGoal = goal ?? cur?.water ?? null
-
-  async function saveGoal() {
-    if (!shownGoal) return
-    try {
-      await api('/api/v1/me/targets', { method: 'PUT', body: { effectiveFrom: localISO(), targets: { ...(cur ?? {}), water: shownGoal } } })
-      invalidate('/api/v1/me/targets', '/api/v1/analytics/', '/api/v1/diary/')
-      setGoal(null)
-      toast(t('common.saved'))
-    } catch (e) {
-      toast(errorText(e, t), true)
-    }
-  }
-
   return (
     <>
-      <Section title={t('drinks.goal')} footer={t('drinks.goalHint')}>
-        <div className="lrow">
-          <span className="lrow-i" style={{ '--tint': 'var(--rc-sky)' } as React.CSSProperties}><Icon name="glass" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('drinks.perDay')}</span></span>
-          <div style={{ width: 170 }}><Stepper value={shownGoal} onChange={setGoal} step={250} min={0} max={10000} unit="ml" ariaLabel={t('drinks.goal')} /></div>
-        </div>
-        {goal !== null && goal !== cur?.water && (
-          <button className="lrow tap acc" onClick={saveGoal}><span className="lrow-i"><Icon name="check" /></span><span className="lrow-t">{t('common.save')} · {fmt.num((goal ?? 0) / 1000, 2)} l</span></button>
-        )}
-      </Section>
-
-      {/* the water reminder and every other push moved to Settings, Notifications (2026-11-17) */}
-      <Section title={t('drinks.reminders')}>
-        <SettingsLink id="notifications" subtitle={t('notif.movedSub')} />
-      </Section>
-
       <Section title={t('fast.title')}>
         <div className="lrow">
           <span className="lrow-i" style={{ '--tint': 'var(--purple)' } as React.CSSProperties}><Icon name="moon" /></span>

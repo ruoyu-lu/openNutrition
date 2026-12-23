@@ -1,25 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import { dueDoses, isPushEndpoint, localNow, waterReminderDue } from '@/modules/push/service'
+import { dueDoses, isPushEndpoint, localNow } from '@/modules/push/service'
 
-const base = { from: '09:00', to: '21:00', everyMin: 120, goalMl: 2400, lastSentMs: null, nowMs: 10_000_000 }
-const at = (h: number, m = 0) => h * 60 + m
-
-describe('water reminders', () => {
-  it('reminds only when more than a glass behind the share of the goal due by now', () => {
-    // at 15:00, half the window is gone: 1200 ml expected
-    expect(waterReminderDue({ ...base, minutes: at(15), drankMl: 800 })).toBe(true)
-    expect(waterReminderDue({ ...base, minutes: at(15), drankMl: 1000 })).toBe(false) // only 200 behind
-  })
-  it('stays quiet outside the window, without a goal and once the goal is reached', () => {
-    expect(waterReminderDue({ ...base, minutes: at(8), drankMl: 0 })).toBe(false)
-    expect(waterReminderDue({ ...base, minutes: at(22), drankMl: 0 })).toBe(false)
-    expect(waterReminderDue({ ...base, minutes: at(15), drankMl: 0, goalMl: 0 })).toBe(false)
-    expect(waterReminderDue({ ...base, minutes: at(20, 30), drankMl: 2400 })).toBe(false)
-  })
-  it('waits the chosen interval between reminders', () => {
-    expect(waterReminderDue({ ...base, minutes: at(15), drankMl: 0, lastSentMs: base.nowMs - 60 * 60_000 })).toBe(false)
-    expect(waterReminderDue({ ...base, minutes: at(15), drankMl: 0, lastSentMs: base.nowMs - 121 * 60_000 })).toBe(true)
-  })
+describe('local time', () => {
   it('reads local date and time in a time zone', () => {
     const d = new Date('2026-10-10T22:30:00Z')
     expect(localNow(d, 'Europe/Zurich')).toEqual({ date: '2026-10-11', minutes: 30 })

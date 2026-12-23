@@ -6,12 +6,13 @@ import type { MessageKey } from '@/i18n'
 /**
  * every block of Stats that can be moved, in the default order: first the two answers that steer a
  * diet, am I moving at the right pace (the weight and its trend) and how much do I eat on average,
- * then the detail (a lifter's review, Discord, Dec 2026). A saved order stays as it is.
+ * then the detail (a lifter's review, Discord, Dec 2026). A saved order stays as it is. (The
+ * drinks card went with the water tracking, Dec 2026: a saved layout that names it just drops it.)
  */
-export const STATS_CARDS = ['weight', 'averages', 'calories', 'macros', 'links', 'tiles', 'heatmap', 'drinks', 'micros', 'supplements', 'patterns', 'measurements'] as const
+export const STATS_CARDS = ['weight', 'averages', 'calories', 'macros', 'links', 'tiles', 'heatmap', 'micros', 'supplements', 'patterns', 'measurements'] as const
 export type StatsCard = (typeof STATS_CARDS)[number]
 /** the cards that follow the period picker (7 days … a year): the picker sits right above the first of them */
-export const STATS_RANGED: readonly StatsCard[] = ['calories', 'macros', 'averages', 'drinks', 'micros', 'supplements', 'weight']
+export const STATS_RANGED: readonly StatsCard[] = ['calories', 'macros', 'averages', 'micros', 'supplements', 'weight']
 
 const L = makeLayout<StatsCard>(STATS_CARDS)
 
@@ -30,7 +31,6 @@ export const STATS_NAME: Record<StatsCard, MessageKey> = {
   calories: 'insights.calories',
   macros: 'insights.macros',
   averages: 'insights.weekly',
-  drinks: 'drinks.title',
   micros: 'insights.micros',
   supplements: 'insights.supplements',
   patterns: 'pattern.title',

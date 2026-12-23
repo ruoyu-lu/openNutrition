@@ -121,8 +121,8 @@ self.addEventListener('fetch', (e) => {
 })
 
 // ------------------------------------------------------------------- push --
-// Water reminders. A "+250 ml" button logs a glass straight from the notification (same-origin
-// request with the session cookie), then confirms quietly.
+// Reminders. A supplement reminder's "Taken" button logs the dose straight from the notification
+// (same-origin request with the session cookie). Water reminders are gone (Dec 2026).
 self.addEventListener('push', (e) => {
   let msg = {}
   try {
@@ -130,7 +130,7 @@ self.addEventListener('push', (e) => {
   } catch {
     msg = { title: 'openNutrition', body: e.data ? e.data.text() : '' }
   }
-  const actions = msg.drink ? [{ action: 'drink', title: msg.drink.label }] : msg.take ? [{ action: 'take', title: msg.take.label }] : []
+  const actions = msg.take ? [{ action: 'take', title: msg.take.label }] : []
   e.waitUntil(
     self.registration.showNotification(msg.title || 'openNutrition', {
       body: msg.body || '',
@@ -143,11 +143,6 @@ self.addEventListener('push', (e) => {
     }),
   )
 })
-
-function localDate() {
-  const d = new Date()
-  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
-}
 
 async function openApp(url) {
   const list = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
@@ -165,24 +160,6 @@ async function openApp(url) {
 self.addEventListener('notificationclick', (e) => {
   const msg = e.notification.data || {}
   e.notification.close()
-  if (e.action === 'drink' && msg.drink) {
-    const d = msg.drink
-    e.waitUntil(
-      // the day is the device's day at the moment of the tap, not when the reminder was sent
-      fetch('/api/v1/diary/entries', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: { 'content-type': 'application/json', accept: 'application/json' },
-        body: JSON.stringify({ date: localDate(), mealSlot: 'drinks', amount: d.ml, unit: 'ml', sourceKind: 'drink', estimated: false, snapshot: { name: d.name, source: 'drink', sourceId: 'water', basisUnit: 'ml', nutrients: { energy: 0, protein: 0, carbohydrate: 0, fat: 0, sugars: 0, fibre: 0, alcohol: 0 }, servings: [], license: null, attribution: d.attribution } }),
-      })
-        .then((res) => {
-          if (!res.ok) throw new Error(String(res.status))
-          return self.registration.showNotification(d.done || '✓', { body: d.doneBody || '', tag: 'water', icon: '/icons/icon-192.png', silent: true })
-        })
-        .catch(() => openApp('/')),
-    )
-    return
-  }
   if (e.action === 'take' && msg.take) {
     const k = msg.take
     e.waitUntil(

@@ -1407,7 +1407,7 @@ const es: Record<MessageKey, string> = {
   'how.macrosDefault': "Proteína por kg de peso: 2,0 g al perder, ganar o recomponer, 1,6 g al mantener (1,8 g con tres o más días de entrenamiento). Grasa 0,8 g por kg, entre una quinta parte y cerca de un tercio de tu energía. Los carbohidratos se llevan el resto.",
   'how.macrosPerKg': "Tú fijaste la proteína y la grasa por kg. En cada revisión los gramos se recalculan con tu peso de tendencia, y los carbohidratos se quedan con el resto.",
   'how.macrosNote': "La proteína cuenta 4 kcal por gramo, los carbohidratos 4, la grasa 9, el alcohol 7.",
-  'how.fibreWater': "Fibra: 14 g por cada 1.000 kcal, al menos 25 g. Agua: 35 ml por kg de peso, algo más con muchos días de entreno, entre 1,5 y 4 litros. Una comida con proteína (los puntos de Hoy) tiene 0,4 g de proteína por kg, al menos 20 g.",
+  'how.fibreWater': "Fibra: 14 g por cada 1.000 kcal, al menos 25 g. Una comida con proteína (los puntos de Hoy) tiene 0,4 g de proteína por kg, al menos 20 g.",
   'how.training': "Entreno",
   'how.trainingText': "Las calorías del entreno se muestran pero nunca se suman a tu objetivo. Tu gasto medido ya las incluye, así que comértelas otra vez sería contarlas dos veces. Los días de entreno pueden llevar más y los de descanso menos, la semana queda igual.",
   'how.refs': "Vitaminas y minerales",

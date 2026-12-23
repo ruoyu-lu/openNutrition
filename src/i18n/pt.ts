@@ -1407,7 +1407,7 @@ const pt: Record<MessageKey, string> = {
   'how.macrosDefault': "Proteína por kg de peso: 2,0 g ao perder, ganhar ou recompor, 1,6 g ao manter (1,8 g com três ou mais dias de treino). Gordura 0,8 g por kg, entre um quinto e cerca de um terço da tua energia. Os hidratos ficam com o resto.",
   'how.macrosPerKg': "Definiste tu a proteína e a gordura por kg. Em cada check-in os gramas são recalculados a partir do teu peso de tendência, e os hidratos ficam com o resto.",
   'how.macrosNote': "A proteína conta 4 kcal por grama, os hidratos 4, a gordura 9, o álcool 7.",
-  'how.fibreWater': "Fibra: 14 g por cada 1000 kcal, pelo menos 25 g. Água: 35 ml por kg de peso, um pouco mais com muitos dias de treino, entre 1,5 e 4 litros. Uma refeição proteica (os pontos em Hoje) tem 0,4 g de proteína por kg, pelo menos 20 g.",
+  'how.fibreWater': "Fibra: 14 g por cada 1000 kcal, pelo menos 25 g. Uma refeição proteica (os pontos em Hoje) tem 0,4 g de proteína por kg, pelo menos 20 g.",
   'how.training': "Treino",
   'how.trainingText': "As calorias do treino aparecem mas nunca são somadas ao teu objetivo. O teu gasto medido já as inclui, por isso comê-las de novo seria contá-las duas vezes. Os dias de treino podem levar mais e os de descanso menos, a semana fica igual.",
   'how.refs': "Vitaminas e minerais",

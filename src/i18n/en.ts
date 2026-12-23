@@ -1406,7 +1406,7 @@ const en = {
   'how.macrosDefault': "Protein per kg of body weight: 2.0 g when losing, gaining or recomposing, 1.6 g when holding (1.8 g with three or more training days). Fat 0.8 g per kg, kept between a fifth and about a third of your energy. Carbs take what is left.",
   'how.macrosPerKg': "You set protein and fat per kg yourself. At each check-in the grams are recalculated from your trend weight, and carbs take what is left.",
   'how.macrosNote': "Protein counts 4 kcal per gram, carbs 4, fat 9, alcohol 7.",
-  'how.fibreWater': "Fibre: 14 g per 1,000 kcal, at least 25 g. Water: 35 ml per kg of body weight, a bit more with many training days, between 1.5 and 4 litres. A protein meal (the dots on Today) is one with 0.4 g of protein per kg, at least 20 g.",
+  'how.fibreWater': "Fibre: 14 g per 1,000 kcal, at least 25 g. A protein meal (the dots on Today) is one with 0.4 g of protein per kg, at least 20 g.",
   'how.training': "Training",
   'how.trainingText': "Workout calories are shown but never added to your target. Your measured burn already contains them, so eating them back would count them twice. Training days can get more and rest days less, the week stays the same.",
   'how.refs': "Vitamins and minerals",

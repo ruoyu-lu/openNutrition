@@ -60,8 +60,8 @@ export default function DayPage() {
   const sums = totals?.totals ?? {}
   const doses = (stack.data?.items ?? []).flatMap((i) => i.today.doses)
   const values: RingValues = {
-    values: { energy: sums.energy, protein: sums.protein, carbohydrate: sums.carbohydrate, fat: sums.fat, fibre: sums.fibre, water: day.data?.drinks.ml, supplements: doses.length ? doses.filter((d) => d.taken).length : undefined },
-    targets: { energy: tg?.energy, protein: tg?.protein, carbohydrate: tg?.carbohydrate, fat: tg?.fat, fibre: tg?.fibre, water: tg?.water, supplements: doses.length || undefined },
+    values: { energy: sums.energy, protein: sums.protein, carbohydrate: sums.carbohydrate, fat: sums.fat, fibre: sums.fibre, supplements: doses.length ? doses.filter((d) => d.taken).length : undefined },
+    targets: { energy: tg?.energy, protein: tg?.protein, carbohydrate: tg?.carbohydrate, fat: tg?.fat, fibre: tg?.fibre, supplements: doses.length || undefined },
   }
   const logged = !!day.data && (day.data.meals.some((m) => m.entries.length) || day.data.drinks.entries.length > 0)
   const future = date > today
@@ -299,6 +299,29 @@ export default function DayPage() {
       })}
 
 
+      {/* drinks logged before the water tracking went (Dec 2026): listed so the day's totals add up and each can still be changed or deleted */}
+      {day.data && day.data.drinks.entries.length > 0 && (
+        <section className="card day-meal" aria-label={t('drinks.title')}>
+          <div className="day-meal-h">
+            <span className="day-meal-t">
+              <b>{t('drinks.title')}</b>
+              {day.data.drinks.subtotal.totals.energy !== undefined && <span className="num">{fmt.energy(day.data.drinks.subtotal.totals.energy)}</span>}
+            </span>
+          </div>
+          {day.data.drinks.entries.map((e) => (
+            <SwipeRow key={e.id} onDelete={() => removeEntry(e)} onCopy={() => duplicateEntry(e)} deleteLabel={t('common.delete')} copyLabel={t('common.duplicate')}>
+              <button className={'lrow tap' + (e.pending ? ' opacity-70' : '')} onClick={() => (e.pending ? toast(t('sync.pending')) : setEditing(e))}>
+                <span className="lrow-m">
+                  <span className="lrow-t clamp2">{e.name}</span>
+                  <span className="lrow-s truncate">{formatAmount(e, fmt, t)}</span>
+                </span>
+                <span className="lrow-v num">{e.nutrients.energy !== undefined ? fmt.energy(e.nutrients.energy) : <span className="miss">?</span>}</span>
+              </button>
+            </SwipeRow>
+          ))}
+        </section>
+      )}
+
       <FoodSheet
         open={!!editing}
         onClose={() => setEditing(null)}
@@ -414,7 +437,7 @@ function RingsExplained({ open, onClose, day }: { open: boolean; onClose: () => 
   const { t, fmt, user } = useApp()
   const conf = userRings(user)
   const fmtV = (m: RingMetric, v: number | undefined) =>
-    v === undefined ? '?' : m === 'energy' ? fmt.energy(v) : m === 'water' ? fmt.litres(v) : m === 'supplements' ? String(v) : `${fmt.num(v, 0)} g`
+    v === undefined ? '?' : m === 'energy' ? fmt.energy(v) : m === 'supplements' ? String(v) : `${fmt.num(v, 0)} g`
   return (
     <Sheet open={open} onClose={onClose} title={t('rings.explainTitle')}>
       <p className="small muted mb-3">{t('rings.explainIntro')}</p>

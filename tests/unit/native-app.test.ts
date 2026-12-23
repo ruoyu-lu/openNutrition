@@ -63,9 +63,9 @@ const day = (date: string, totals: Record<string, number>, ml = 0) => ({
 })
 
 describe('Apple Health', () => {
-  it('takes energy, the macros and the water, leaves unknown out', () => {
+  it('takes energy and the macros, no water (no longer tracked), leaves unknown out', () => {
     expect(dayHealthValues(day('2026-10-20', { energy: 2140.04, protein: 151.26, carbohydrate: 210, fat: 70, saturated_fat: 20, vitamin_c: 90 }, 1750.4))).toEqual({
-      energy: 2140, protein: 151.3, carbohydrate: 210, fat: 70, saturatedFat: 20, water: 1750,
+      energy: 2140, protein: 151.3, carbohydrate: 210, fat: 70, saturatedFat: 20,
     })
     expect(dayHealthValues(day('2026-10-20', {}))).toEqual({})
   })

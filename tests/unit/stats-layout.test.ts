@@ -20,7 +20,9 @@ describe('Stats layout (#47)', () => {
   it('moves a card one place and cleans what is saved', () => {
     const o = moveStatsCard(statsOrder(null), 'macros', -1)
     expect(o.indexOf('macros')).toBe(STATS_CARDS.indexOf('macros') - 1)
-    expect(cleanStats({ order: o, hidden: ['nope', 'drinks'] })).toEqual({ order: o, hidden: ['drinks'] })
+    expect(cleanStats({ order: o, hidden: ['nope', 'micros'] })).toEqual({ order: o, hidden: ['micros'] })
+    // the drinks card went with the water tracking: a saved layout naming it drops it
+    expect(cleanStats({ order: [...o, 'drinks'] as typeof o, hidden: ['drinks'] })).toEqual({ order: o, hidden: [] })
     expect(isDefaultStats({ order: o, hidden: [] })).toBe(false)
   })
   it('opens with the weight trend and the average intake (Discord review)', () => {

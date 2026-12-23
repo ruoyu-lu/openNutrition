@@ -28,7 +28,7 @@ const WRITTEN_KEY = 'on.appleHealth.day.'
 
 /**
  * The values of a day for Apple Health: food and the supplements that count toward the totals
- * (the same "combined" totals Today shows), plus the water drunk in ml. Unknown stays out rather
+ * (the same "combined" totals Today shows; water is no longer tracked, Dec 2026). Unknown stays out rather
  * than becoming a zero; amounts are rounded to what Apple Health shows anyway.
  */
 export function dayHealthValues(day: Pick<Day, 'totals' | 'drinks'>): HealthValues {
@@ -38,7 +38,6 @@ export function dayHealthValues(day: Pick<Day, 'totals' | 'drinks'>): HealthValu
     const v = totals[code]
     if (typeof v === 'number' && Number.isFinite(v) && v > 0) out[key] = Math.round(v * 10) / 10
   }
-  if (day.drinks?.ml > 0) out.water = Math.round(day.drinks.ml)
   return out
 }
 

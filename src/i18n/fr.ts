@@ -1407,7 +1407,7 @@ const fr: Record<MessageKey, string> = {
   'how.macrosDefault': "Protéines par kg de poids : 2,0 g en perte, en prise ou en recomposition, 1,6 g en maintien (1,8 g dès trois jours d'entraînement). Lipides 0,8 g par kg, entre un cinquième et environ un tiers de ton énergie. Les glucides prennent le reste.",
   'how.macrosPerKg': "Tu as réglé toi-même protéines et lipides par kg. À chaque bilan, les grammes sont recalculés à partir de ton poids tendance, et les glucides prennent le reste.",
   'how.macrosNote': "Les protéines comptent 4 kcal par gramme, les glucides 4, les lipides 9, l'alcool 7.",
-  'how.fibreWater': "Fibres : 14 g pour 1 000 kcal, au moins 25 g. Eau : 35 ml par kg de poids, un peu plus avec beaucoup de jours d'entraînement, entre 1,5 et 4 litres. Un repas protéiné (les points sur Aujourd'hui) contient 0,4 g de protéines par kg, au moins 20 g.",
+  'how.fibreWater': "Fibres : 14 g pour 1 000 kcal, au moins 25 g. Un repas protéiné (les points sur Aujourd'hui) contient 0,4 g de protéines par kg, au moins 20 g.",
   'how.training': "Entraînement",
   'how.trainingText': "Les calories d'entraînement sont affichées mais jamais ajoutées à ton objectif. Ta dépense mesurée les contient déjà, les remanger les compterait deux fois. Les jours d'entraînement peuvent recevoir plus et les jours de repos moins, la semaine reste la même.",
   'how.refs': "Vitamines et minéraux",

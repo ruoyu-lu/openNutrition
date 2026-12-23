@@ -4,8 +4,7 @@
 // here, filled with what is in it; the day card opens the whole day (/day).
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
-import { useEffect, useRef } from 'react'
-import { quickWater } from '@/components/DrinkSheet'
+import { useRef } from 'react'
 import { ActivityRings, ringProgress } from '@/components/ActivityRings'
 import { useApp } from '@/components/AppProvider'
 import Icon from '@/components/Icon'
@@ -52,19 +51,6 @@ export default function CalendarHome() {
   const byDate = new Map((rings.data?.days ?? []).map((d) => [d.date, d]))
   const conf = userRings(user)
   const locale = intlLocale(user.locale)
-
-  // the home-screen shortcut "Glass of water" opens /?water=250: log it once, then drop the query
-  const shortcutMl = Number(params.get('water')) || 0
-  const shortcutDone = useRef(false)
-  useEffect(() => {
-    if (!shortcutMl || shortcutMl > 2000 || shortcutDone.current) return
-    shortcutDone.current = true
-    window.history.replaceState(null, '', '/')
-    quickWater(shortcutMl, localISO(), t).then(
-      () => toast(t('drinks.logged', { ml: fmt.volume(shortcutMl), name: t('drinks.kind.water') })),
-      (e: Error) => toast(e.message, true),
-    )
-  }, [shortcutMl, t, fmt])
 
   // the choice lives in the URL, changed in place: Back from a day lands on the same month and day
   const go = (d: string, m?: string) => window.history.replaceState(null, '', `/?${new URLSearchParams({ ...(d !== today ? { d } : {}), ...(m && m !== sel.slice(0, 7) ? { m } : {}) })}`.replace(/\?$/, ''))
@@ -151,8 +137,8 @@ function DayCard({ date, today }: { date: string; today: string }) {
   const tg = targets.data?.current ?? {}
   const doses = (stack.data?.items ?? []).flatMap((i) => i.today.doses)
   const values: RingValues = {
-    values: { energy: totals.energy, protein: totals.protein, carbohydrate: totals.carbohydrate, fat: totals.fat, fibre: totals.fibre, water: day.data?.drinks.ml, supplements: doses.length ? doses.filter((d) => d.taken).length : undefined },
-    targets: { energy: tg.energy, protein: tg.protein, carbohydrate: tg.carbohydrate, fat: tg.fat, fibre: tg.fibre, water: tg.water, supplements: doses.length || undefined },
+    values: { energy: totals.energy, protein: totals.protein, carbohydrate: totals.carbohydrate, fat: totals.fat, fibre: totals.fibre, supplements: doses.length ? doses.filter((d) => d.taken).length : undefined },
+    targets: { energy: tg.energy, protein: tg.protein, carbohydrate: tg.carbohydrate, fat: tg.fat, fibre: tg.fibre, supplements: doses.length || undefined },
   }
   const logged = !!day.data && (day.data.meals.some((m) => m.entries.length) || day.data.drinks.entries.length > 0)
   const future = date > today
@@ -160,9 +146,9 @@ function DayCard({ date, today }: { date: string; today: string }) {
   const microItems = micro.data?.days ? micro.data.items.filter((i) => i.status !== 'unknown') : []
   const big = conf.slice(0, 3)
   const amount = (metric: string, v: number | undefined, goal: number | undefined) => {
-    const unit = metric === 'energy' ? fmt.energyUnit : metric === 'water' || metric === 'supplements' ? '' : fmt.gramUnit
-    const n = metric === 'energy' ? fmt.energyNum(v ?? 0) : metric === 'water' ? fmt.litres(v ?? 0) : fmt.num(Math.round(v ?? 0), 0)
-    return { n, goal: goal ? `/ ${metric === 'energy' ? fmt.energyNum(goal) : metric === 'water' ? fmt.litres(goal) : fmt.num(Math.round(goal), 0)} ${unit}`.trimEnd() : '' }
+    const unit = metric === 'energy' ? fmt.energyUnit : metric === 'supplements' ? '' : fmt.gramUnit
+    const n = metric === 'energy' ? fmt.energyNum(v ?? 0) : fmt.num(Math.round(v ?? 0), 0)
+    return { n, goal: goal ? `/ ${metric === 'energy' ? fmt.energyNum(goal) : fmt.num(Math.round(goal), 0)} ${unit}`.trimEnd() : '' }
   }
 
   return (

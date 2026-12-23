@@ -13,7 +13,7 @@ import { localISO } from '@/lib/client/format'
 import { useHasPlugin } from '@/lib/client/native'
 import { allowNativeReminders, syncNativeReminders } from '@/lib/client/nativeReminders'
 import { ensurePush, pushSupported } from '@/lib/client/push'
-import type { StackItem, Targets, User } from '@/lib/client/types'
+import type { StackItem, User } from '@/lib/client/types'
 import type { MessageKey } from '@/i18n'
 import { SettingsLink } from './sections'
 import { usePatchMe } from './usePatchMe'
@@ -191,7 +191,7 @@ type Settings = User['settings']
 
 /** How many of the reminders with a switch are on (the row on the settings root says so). */
 export function remindersOn(s: Settings): number {
-  return [s.waterReminders?.enabled, s.supplementReminders, s.logReminder?.enabled, s.weighInReminder?.enabled, s.proteinNudge?.enabled, s.weeklySummary].filter(Boolean).length
+  return [s.supplementReminders, s.logReminder?.enabled, s.weighInReminder?.enabled, s.proteinNudge?.enabled, s.weeklySummary].filter(Boolean).length
 }
 
 const toMin = (hhmm: string) => Number(hhmm.slice(0, 2)) * 60 + Number(hhmm.slice(3, 5))
@@ -241,9 +241,7 @@ export function NotificationsPage() {
   const native = useHasPlugin('LocalNotifications')
   const [state, recheck] = usePushState(native)
   const push = useApi<{ publicKey: string; devices: number }>('/api/v1/push')
-  const targets = useApi<{ current: Targets | null; base?: Targets | null }>('/api/v1/me/targets')
   const [busy, setBusy] = useState(false)
-  const water = s.waterReminders ?? { enabled: false, from: '09:00', to: '21:00', everyMin: 120 }
   const quiet = s.quietHours ?? { enabled: false, from: '22:00', to: '07:00' }
 
   async function enableHere() {
@@ -339,29 +337,6 @@ export function NotificationsPage() {
       )}
 
       <Section title={t('notif.reminders')}>
-        <div className="lrow">
-          <span className="lrow-i" style={{ '--tint': 'var(--rc-sky)' } as React.CSSProperties}><Icon name="glass" /></span>
-          <span className="lrow-m"><span className="lrow-t">{t('drinks.push.enable')}</span><span className="lrow-s">{t('drinks.push.enableHint')}</span></span>
-          <Switch checked={water.enabled} onChange={(v) => void toggle(v, { waterReminders: { ...water, enabled: v } }, () => { if (!(targets.data?.base ?? targets.data?.current)?.water) toast(t('drinks.push.needGoal')) })} label={t('drinks.push.enable')} disabled={busy} />
-        </div>
-        {water.enabled && (
-          <>
-            <div className="lrow nt-sub">
-              <span className="lrow-m"><span className="lrow-t">{t('drinks.push.from')}</span></span>
-              <input type="time" className="timef" value={water.from} onChange={(e) => e.target.value && patch({ settings: { waterReminders: { ...water, from: e.target.value } } })} aria-label={`${t('drinks.push.enable')}: ${t('drinks.push.from')}`} />
-            </div>
-            <div className="lrow nt-sub">
-              <span className="lrow-m"><span className="lrow-t">{t('drinks.push.to')}</span></span>
-              <input type="time" className="timef" value={water.to} onChange={(e) => e.target.value && patch({ settings: { waterReminders: { ...water, to: e.target.value } } })} aria-label={`${t('drinks.push.enable')}: ${t('drinks.push.to')}`} />
-            </div>
-            <div className="lrow nt-sub !flex-wrap gap-y-2">
-              <span className="lrow-m" style={{ minWidth: '7rem' }}><span className="lrow-t">{t('drinks.push.every')}</span></span>
-              <span className="seg-fit">
-                <Segmented label={t('drinks.push.every')} value={String(water.everyMin)} onChange={(v) => patch({ settings: { waterReminders: { ...water, everyMin: Number(v) } } })} options={['60', '90', '120', '180'].map((m) => ({ value: m, label: Number(m) % 60 === 0 ? `${Number(m) / 60} h` : `${m} min` }))} />
-              </span>
-            </div>
-          </>
-        )}
         <div className="lrow">
           <span className="lrow-i" style={{ '--tint': 'var(--green)' } as React.CSSProperties}><Icon name="pill" /></span>
           <span className="lrow-m"><span className="lrow-t">{t('supp.remind')}</span><span className="lrow-s">{t('supp.remindHint')}</span></span>

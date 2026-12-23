@@ -1407,7 +1407,7 @@ const de: Record<MessageKey, string> = {
   'how.macrosDefault': "Protein pro kg Körpergewicht: 2,0 g beim Abnehmen, Zunehmen oder Rekomponieren, 1,6 g beim Halten (1,8 g ab drei Trainingstagen). Fett 0,8 g pro kg, zwischen einem Fünftel und etwa einem Drittel deiner Energie. Kohlenhydrate bekommen den Rest.",
   'how.macrosPerKg': "Protein und Fett pro kg hast du selbst eingestellt. Bei jedem Check-in werden die Gramm aus deinem Trendgewicht neu berechnet, Kohlenhydrate bekommen den Rest.",
   'how.macrosNote': "Protein zählt 4 kcal pro Gramm, Kohlenhydrate 4, Fett 9, Alkohol 7.",
-  'how.fibreWater': "Ballaststoffe: 14 g pro 1000 kcal, mindestens 25 g. Wasser: 35 ml pro kg Körpergewicht, etwas mehr bei vielen Trainingstagen, zwischen 1,5 und 4 Litern. Eine Protein-Mahlzeit (die Punkte auf Heute) hat 0,4 g Protein pro kg, mindestens 20 g.",
+  'how.fibreWater': "Ballaststoffe: 14 g pro 1000 kcal, mindestens 25 g. Eine Protein-Mahlzeit (die Punkte auf Heute) hat 0,4 g Protein pro kg, mindestens 20 g.",
   'how.training': "Training",
   'how.trainingText': "Trainingskalorien werden angezeigt, aber nie auf dein Ziel draufgerechnet. Dein gemessener Verbrauch enthält sie schon, sie nochmal zu essen würde sie doppelt zählen. Trainingstage können mehr bekommen und Ruhetage weniger, die Woche bleibt gleich.",
   'how.refs': "Vitamine und Mineralstoffe",

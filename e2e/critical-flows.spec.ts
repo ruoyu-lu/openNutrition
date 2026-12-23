@@ -245,23 +245,6 @@ test('10. the + button tracks: a supplement is logged without setting anything u
   await expect(page.locator('.lrow', { hasText: '2 ×' }).first()).toBeVisible()
 })
 
-test('11. drinks: a glass of water in one tap, a beer from the sheet, alcohol counted', async () => {
-  await page.goto('/')
-  const card = page.locator('.water-card')
-  await card.getByRole('button', { name: '+250 ml' }).click()
-  await expect(card.locator('.water-head b')).toContainText('0.25')
-  await card.getByRole('button', { name: /Other/ }).click()
-  const sheet = page.getByRole('dialog')
-  await sheet.getByRole('radio', { name: 'Beer' }).click()
-  await sheet.locator('.fs-quick .chip', { hasText: '500 ml' }).click()
-  await expect(sheet.locator('.fs-macros')).toContainText('20 gAlcohol') // 3.9 g alcohol per 100 ml = 19.5 g
-  await sheet.getByRole('button', { name: /Log 500 ml/ }).click()
-  // beer is logged (alcohol counted) but does not count toward the water goal
-  await expect(card.locator('.drink-chip')).toHaveCount(2)
-  await expect(card.locator('.water-head b')).toContainText('0.25')
-  await expect(card.locator('.drink-chip')).toHaveCount(2)
-})
-
 test('12. the Foods tab browses categories and opens a food to log', async () => {
   await page.goto('/foods')
   await page.locator('button.lrow', { hasText: 'Dairy' }).first().click()
@@ -270,38 +253,6 @@ test('12. the Foods tab browses categories and opens a food to log', async () =>
   const dialog = page.getByRole('dialog')
   await expect(dialog.locator('.fs-energy')).toBeVisible()
   await expect(dialog.getByRole('button', { name: /^Log/ })).toBeEnabled()
-})
-
-test('13. offline: water logged without a connection shows at once, survives a reload and is sent once', async () => {
-  await page.goto('/')
-  const card = page.locator('.water-card')
-  await expect(card.locator('.water-head b')).toContainText('0.25')
-  // the service worker must control the page before the connection goes away
-  await page.waitForFunction(() => !!navigator.serviceWorker?.controller, null, { timeout: 15000 }).catch(async () => {
-    await page.reload()
-    await page.waitForFunction(() => !!navigator.serviceWorker?.controller)
-  })
-  await page.waitForTimeout(6500) // let the worker warm the screens (the app asks it to 4 s after loading)
-  await page.context().setOffline(true)
-  await card.getByRole('button', { name: '+250 ml' }).click()
-  await expect(card.locator('.water-head b')).toContainText('0.5')
-  await expect(page.locator('.sync-pill')).toContainText('1 waiting')
-  // a second glass, then taken back again: it never leaves the device
-  await card.getByRole('button', { name: '+500 ml' }).click()
-  await expect(page.locator('.sync-pill')).toContainText('2 waiting')
-  await expect(card.locator('.drink-chip', { hasText: 'Water' })).toContainText('3×')
-  await card.locator('.drink-chip', { hasText: 'Water' }).getByRole('button').click()
-  await expect(page.locator('.sync-pill')).toContainText('1 waiting')
-  // still there after reopening the app offline
-  await page.reload()
-  await expect(page.locator('.water-card .water-head b')).toContainText('0.5')
-  await page.context().setOffline(false)
-  await expect(page.locator('.sync-pill')).toHaveCount(0, { timeout: 20000 })
-  await page.reload()
-  await expect(page.locator('.water-card .water-head b')).toContainText('0.5')
-  // grouped per drink: water (2 glasses, sent once each) and the beer
-  await expect(page.locator('.water-card .drink-chip')).toHaveCount(2)
-  await expect(page.locator('.water-card .drink-chip', { hasText: 'Water' })).toContainText('2×')
 })
 
 /** A finger swipe on a row (the gesture only listens to touch pointers). */

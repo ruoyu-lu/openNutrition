@@ -369,7 +369,6 @@ export function NotificationsPage() {
 
       <Section title={t('notif.auto')}>
         <Row icon="moon" tint="var(--purple)" title={t('notif.fast')} subtitle={t('notif.fastSub')} value={s.fasting?.enabled ? t('settings.on') : t('settings.off')} />
-        <Row icon="camera" tint="var(--grey)" title={t('notif.photo')} subtitle={t('notif.photoSub')} />
       </Section>
 
       <Section footer={t('notif.quietHint')}>

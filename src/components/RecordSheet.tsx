@@ -12,6 +12,7 @@ import { AverageSheet, FoodList, QuickSheet, SearchResults } from './FoodBrowser
 import { DescribeSheet } from './DescribeSheet'
 import { defaultMeal } from './AddSheet'
 import { Segmented, Sheet, Skeleton, toast, errorText } from './ui'
+import { SwipeRow } from './SwipeRow'
 import { portionFor, stepFor, unitOptions } from './units'
 import { api, invalidate, useApi } from '@/lib/client/api'
 import { backOutOfSheet, whenSettled } from '@/lib/client/sheetMotion'
@@ -178,6 +179,12 @@ function Body({ list, set, date, meal, mealName, edit, close, park }: { list: It
     const o = unitOptions(i.food.basis, t, imperial).find((x) => x.value === i.unit)
     return o?.label ?? (i.unit === 'serving' ? t('common.serving') : i.unit)
   }
+  // a portion's name may carry its own count ("1 颗坚果（1.2 g）", "1 cup"): six of them read
+  // "6 × 1 颗坚果（1.2 g）", as in the recent list, not "6 1 颗坚果"
+  const amountLabel = (i: Item) => {
+    const u = unitLabel(i)
+    return `${fmt.num(i.amount, 2)}${/^\d/.test(u) ? ' × ' : ' '}${u}`
+  }
   async function copyYesterday() {
     try {
       const r = await api<{ entries?: unknown[]; queued?: boolean }>('/api/v1/diary/copy', { body: { fromDate: addDays(date, -1), toDate: date, fromMeal: meal, toMeal: meal } })
@@ -208,17 +215,23 @@ function Body({ list, set, date, meal, mealName, edit, close, park }: { list: It
             {list.map((i) => {
               const e = energyOf(i)
               return (
-                <div key={i.key} className="lrow rs-item">
-                  <button className="rs-rm" onClick={() => remove(i.key)} aria-label={t('record.remove', { name: foodName(i.food, user.locale) })}><Icon name="minus" /></button>
-                  <button className="lrow-m text-start" onClick={() => setDetail(i)}>
-                    <span className="lrow-t clamp2">{foodName(i.food, user.locale)}</span>
-                    <span className="lrow-s num">{fmt.num(i.amount, 2)} {unitLabel(i)}{e !== undefined ? ` · ${fmt.energy(e)}` : ''}</span>
-                  </button>
-                  <span className="rs-step">
-                    <button onClick={() => bump(i.key, -1)} aria-label={`− ${foodName(i.food, user.locale)}`}><Icon name="minus" /></button>
-                    <button onClick={() => bump(i.key, 1)} aria-label={`+ ${foodName(i.food, user.locale)}`}><Icon name="plus" /></button>
-                  </span>
-                </div>
+                // the red minus only shows Delete (as in Reminders and every iOS list in edit
+                // mode); the food goes with a tap on Delete, or a long swipe toward the start
+                <SwipeRow key={i.key} onDelete={() => remove(i.key)} deleteLabel={t('common.delete')} closeKey={list.length}>
+                  {({ revealDelete, deleteShown }) => (
+                    <div className="lrow rs-item">
+                      <button className={'rs-rm' + (deleteShown ? ' on' : '')} onClick={revealDelete} aria-expanded={deleteShown} aria-label={t('record.remove', { name: foodName(i.food, user.locale) })}><Icon name="minus" /></button>
+                      <button className="lrow-m text-start" onClick={() => setDetail(i)}>
+                        <span className="lrow-t clamp2">{foodName(i.food, user.locale)}</span>
+                        <span className="lrow-s num">{amountLabel(i)}{e !== undefined ? ` · ${fmt.energy(e)}` : ''}</span>
+                      </button>
+                      <span className="rs-step">
+                        <button onClick={() => bump(i.key, -1)} aria-label={`− ${foodName(i.food, user.locale)}`}><Icon name="minus" /></button>
+                        <button onClick={() => bump(i.key, 1)} aria-label={`+ ${foodName(i.food, user.locale)}`}><Icon name="plus" /></button>
+                      </span>
+                    </div>
+                  )}
+                </SwipeRow>
               )
             })}
           </section>

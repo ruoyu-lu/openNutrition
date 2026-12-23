@@ -28,7 +28,9 @@ export function SwipeRow({
   copyTone,
   peek,
 }: {
-  children: ReactNode
+  /** or a function of `revealDelete`, for a button in the row that opens it on its delete button
+   *  (the red minus of an iOS list in edit mode: a first tap shows Delete, a second one deletes) */
+  children: ReactNode | ((api: { revealDelete: () => void; deleteShown: boolean }) => ReactNode)
   onDelete?: () => void
   onCopy?: () => void
   deleteLabel?: string
@@ -48,7 +50,7 @@ export function SwipeRow({
   const canCopy = typeof onCopy === 'function'
   const canDelete = typeof onDelete === 'function'
   const sw = useSwipeRow({ canCopy, canDelete, onCommit: (kind) => (kind === 'delete' ? onDelete?.() : onCopy?.()), closeKey })
-  const { outerRef, frontRef, delRef, cpRef, openSide, pressDelete, pressCopy, handlers } = sw
+  const { outerRef, frontRef, delRef, cpRef, openSide, pressDelete, pressCopy, revealDelete, handlers } = sw
   const shut = (side: 'delete' | 'copy') => openSide !== side
   const tourUp = useTour() !== null
   const playRef = useRef(sw.peek)
@@ -96,7 +98,7 @@ export function SwipeRow({
           </button>
         </div>
       )}
-      <div ref={frontRef} className="swfront">{children}</div>
+      <div ref={frontRef} className="swfront">{typeof children === 'function' ? children({ revealDelete, deleteShown: openSide === 'delete' }) : children}</div>
     </div>
   )
 }

@@ -1106,7 +1106,11 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .sheet-bar-b.strong { font-weight: 600; }
 .sheet-bar-b:disabled { color: var(--label-3); }
 .rs-item { gap: 10px; }
-.rs-rm { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-size: 0.75rem; }
+.rs-rm { flex: none; width: 22px; height: 22px; border-radius: 50%; background: var(--red); color: #fff; display: grid; place-items: center; font-size: 0.75rem; position: relative; }
+/* a larger target than the dot itself, and the minus turns upright while Delete shows (iOS edit mode) */
+.rs-rm::after { content: ''; position: absolute; inset: -11px; }
+.rs-rm .icn { transition: transform .26s var(--ease); }
+.rs-rm.on .icn { transform: rotate(90deg); }
 .rs-item > .lrow-m { background: none; padding: 0; }
 .rs-step { flex: none; display: inline-flex; background: var(--fill); border-radius: 9px; overflow: hidden; }
 .rs-step button { width: 38px; height: 30px; display: grid; place-items: center; color: var(--label); font-size: 0.875rem; }

@@ -405,9 +405,17 @@ export function useSwipeRow({ canDelete = true, canCopy = true, canSwipe, onComm
     return true
   }, [paint])
 
+  // A button in the row asks for the delete button (iOS edit mode's red minus): the row opens on it
+  // as a short swipe would; asked again while open, it closes.
+  const revealDelete = () => {
+    if (busy.current || props.current.canDelete === false || !delRef.current) return
+    if (shared.open?.el === outerRef.current) return close()
+    openTo('delete')
+  }
+
   return {
     outerRef, frontRef, delRef, cpRef, openSide, peek,
-    pressDelete: doDelete, pressCopy: doCopy,
+    pressDelete: doDelete, pressCopy: doCopy, revealDelete,
     handlers: {
       onPointerDown, onPointerMove,
       onPointerUp: (e: React.PointerEvent) => end(e, false),

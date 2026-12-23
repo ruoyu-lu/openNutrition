@@ -1054,6 +1054,7 @@ const de: Record<MessageKey, string> = {
   'nutr.status.unsure': "Daten unvollständig",
   'nutr.missing': "{n} deiner Lebensmittel ohne Angabe dazu",
   'nutr.missingList': "Ohne Angabe: {list}",
+  'nutr.backToToday': "Heute",
   'nutr.ofFat': "{pct} des Fetts",
   'nutr.ref': 'Referenz {ref} pro Tag',
   'nutr.limit': 'Unter {ref} pro Tag bleiben',

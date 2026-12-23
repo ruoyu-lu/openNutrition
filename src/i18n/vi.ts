@@ -1016,6 +1016,7 @@ const vi: Record<MessageKey, string> = {
   'nutr.status.unsure': "Thiếu số liệu",
   'nutr.missing': "{n} thực phẩm không có số liệu này",
   'nutr.missingList': "Không có số liệu: {list}",
+  'nutr.backToToday': "Hôm nay",
   'nutr.ofFat': "{pct} lượng chất béo",
   'nutr.ref': 'Tham chiếu {ref} mỗi ngày',
   'nutr.limit': 'Giữ dưới {ref} mỗi ngày',

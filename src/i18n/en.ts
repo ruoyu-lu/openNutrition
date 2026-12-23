@@ -1053,6 +1053,7 @@ const en = {
   'nutr.status.unsure': "Incomplete data",
   'nutr.missing': "{n} of your foods have no data for this",
   'nutr.missingList': "No data from: {list}",
+  'nutr.backToToday': "Today",
   'nutr.ofFat': "{pct} of fat",
   'nutr.ref': 'Reference {ref} a day',
   'nutr.limit': 'Keep it under {ref} a day',

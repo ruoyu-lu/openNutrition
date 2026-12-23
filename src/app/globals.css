@@ -1194,6 +1194,8 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .home-far { display: block; width: 30px; height: 30px; }
 /* a day at a time (Nutrients, Day): ‹ date › */
 .day-pager { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: -4px 0 10px; font-size: 0.9375rem; font-weight: 600; }
+.day-pager-c { display: inline-flex; align-items: center; gap: 8px; min-width: 0; }
+.day-pager-today { flex: none; padding: 3px 10px; border-radius: 99px; background: color-mix(in srgb, var(--acc) 18%, transparent); color: var(--acc-ink); font-size: 0.8125rem; font-weight: 600; }
 .stat-pin-none { font-size: 1rem; font-weight: 500; color: var(--label-2); }
 .home-sum-foot b.none { font-weight: 400; color: var(--label-2); }
 /* the toast drops in at the top, as the design has it: at the bottom it sat on the calendar's day

@@ -1031,6 +1031,7 @@ const zhHant: Record<MessageKey, string> = {
   'nutr.status.unsure': "資料不全",
   'nutr.missing': "{n} 樣食物沒有這項資料",
   'nutr.missingList': "沒有這項資料：{list}",
+  'nutr.backToToday': "回到今天",
   'nutr.ofFat': "占脂肪 {pct}",
   'nutr.ref': '參考攝取量每天 {ref}',
   'nutr.limit': '每天請控制在 {ref} 以內',

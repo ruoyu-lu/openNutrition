@@ -104,7 +104,11 @@ export default function NutrientsPage() {
       {range === '1' && (
         <div className="day-pager">
           <button type="button" className="iconbtn plain" onClick={() => setDay(addDays(day, -1))} aria-label={t('nutr.prevDay')}><Icon name="chevronLeft" /></button>
-          <span className="num" aria-live="polite">{fmt.date(day, { month: 'long', day: 'numeric', weekday: 'long' })}{day === today ? ` · ${t('common.today')}` : ''}</span>
+          <span className="day-pager-c">
+            <span className="num" aria-live="polite">{fmt.date(day, { month: 'long', day: 'numeric', weekday: 'long' })}{day === today ? ` · ${t('common.today')}` : ''}</span>
+            {/* away from today: one tap back to it */}
+            {day !== today && <button type="button" className="day-pager-today" onClick={() => setDay(today)}>{t('nutr.backToToday')}</button>}
+          </span>
           <button type="button" className="iconbtn plain" onClick={() => setDay(addDays(day, 1))} disabled={day >= today} aria-label={t('nutr.nextDay')}><Icon name="chevronRight" /></button>
         </div>
       )}

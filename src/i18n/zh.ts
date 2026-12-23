@@ -1058,6 +1058,7 @@ const zh: Record<MessageKey, string> = {
   'nutr.status.unsure': "数据不全",
   'nutr.missing': "{n} 样食物没有这项数据",
   'nutr.missingList': "没有这项数据：{list}",
+  'nutr.backToToday': "回到今天",
   'nutr.ofFat': "占脂肪 {pct}",
   'nutr.ref': '每日参考值 {ref}',
   'nutr.limit': '每天保持在 {ref} 以下',

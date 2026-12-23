@@ -82,6 +82,23 @@ describe('nutrient report', () => {
     expect(by.iron).toMatchObject({ avg: 4, status: 'low', incomplete: false, missingCount: 1, missing: [{ name: 'Slice of bread', times: 1 }] })
     expect(by.calcium).toMatchObject({ status: 'low', incomplete: false })
   })
+  it('lists the fats in reading order: saturated against 10 % of the energy, EPA and DHA as one, and the make-up of the fat', async () => {
+    const dan = await signUp('dan-fats')
+    // 1800 kcal: saturated may be up to 20 g, trans up to 2 g
+    await call(add, 'POST', '/x', { cookie: dan.cookie, body: entry('2026-10-14', 'Salmon and rice', { energy: 1500, fat: 40, saturated_fat: 8, monounsaturated_fat: 14, polyunsaturated_fat: 12, omega3_ala: 0.4, omega3_epa: 600, omega3_dha: 900, cholesterol: 120 }) })
+    await call(add, 'POST', '/x', { cookie: dan.cookie, body: entry('2026-10-14', 'Butter cookie', { energy: 300, fat: 16, saturated_fat: 15, trans_fat: 0.5 }) })
+    const r = await call(report, 'GET', '/x?from=2026-10-14&to=2026-10-14', { cookie: dan.cookie })
+    const fats = r.json.items.filter((i: { group: string }) => i.group === 'fat')
+    expect(fats.map((i: { code: string }) => i.code)).toEqual(['saturated_fat', 'trans_fat', 'monounsaturated_fat', 'polyunsaturated_fat', 'omega3_ala', 'omega3_epa_dha', 'cholesterol'])
+    const by = Object.fromEntries(fats.map((i: { code: string }) => [i.code, i]))
+    expect(by.saturated_fat).toMatchObject({ avg: 23, reference: 20, limit: true, status: 'high', adjustable: false })
+    expect(by.monounsaturated_fat).toMatchObject({ avg: 14, reference: null, status: 'none' })
+    expect(by.omega3_epa_dha).toMatchObject({ avg: 1500, unit: 'mg', reference: 250, status: 'good' })
+    expect(by.omega3_ala).toMatchObject({ adjustable: true })
+    // the cookie (300 of 1800 kcal, over 10 %) states no cholesterol: at least 120 mg, still under 300
+    expect(by.cholesterol).toMatchObject({ avg: 120, incomplete: true, status: 'unsure' })
+    expect(r.json.fat).toEqual({ total: 56, unsaturated: 26, saturated: 23.5, trans: 0.5 })
+  })
   it('your own number replaces the reference until you take it back'
 , async () => {
     const set = (refs: Record<string, number>) => call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { nutrientRefs: refs } } })

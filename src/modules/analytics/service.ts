@@ -331,30 +331,35 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
   const days = new Set(entries.map((e) => e.date)).size
   const { sex, age } = referencePerson(user.settings.profile)
   const totalEnergy = entries.reduce((a, e) => a + (e.nutrients.energy ?? 0), 0)
-  const items = DRI_CODES.map((code) => {
-    const base = referenceFor(code, sex, age)!
-    const own = user.settings.nutrientRefs?.[code]
-    const ref = own ? { ...base, value: own } : base
+  const avgEnergy = days ? totalEnergy / days : 0
+  /**
+   * One row: the daily average of `codes` added up (EPA and DHA as one), food and supplements, the
+   * foods that state none of them, and the status against `ref` (none: an amount without a verdict).
+   */
+  const row = (code: string, codes: NutrientCode[], unit: string, group: string, ref: { value: number; ul: number | null; limit: boolean } | null, extra: { standard?: number; own?: boolean; adjustable?: boolean } = {}) => {
     let food = 0
     let known = 0
     const bySource = new Map<string, number>()
     const missing = new Map<string, number>()
     let missingEnergy = 0
     for (const e of entries) {
-      const v = e.nutrients[code]
-      if (v === undefined) {
+      const vs = codes.map((c) => e.nutrients[c]).filter((v): v is number => v !== undefined)
+      if (!vs.length) {
         if ((e.nutrients.energy ?? 0) > 0) missing.set(e.name, (missing.get(e.name) ?? 0) + 1)
         missingEnergy += e.nutrients.energy ?? 0
         continue
       }
+      const v = vs.reduce((x, y) => x + y, 0)
       food += v
       known += e.nutrients.energy ?? 0
       if (v > 0) bySource.set(e.name, (bySource.get(e.name) ?? 0) + v)
     }
     let supp = 0
     for (const i of intakes) {
-      const v = i.counts ? i.nutrients[code] : undefined
-      if (v === undefined) continue
+      if (!i.counts) continue
+      const vs = codes.map((c) => i.nutrients[c]).filter((v): v is number => v !== undefined)
+      if (!vs.length) continue
+      const v = vs.reduce((x, y) => x + y, 0)
       supp += v
       if (v > 0) bySource.set(i.name.name, (bySource.get(i.name.name) ?? 0) + v)
     }
@@ -364,11 +369,42 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     const avg = avgFood + avgSupp
     // a lower bound when foods without the data brought a fair share of the energy; reaching the reference settles it
     const incomplete = totalEnergy > 0 && missingEnergy / totalEnergy > INCOMPLETE_SHARE
-    const status = driStatus(avg, ref, !incomplete)
+    const status = ref && ref.value > 0 ? driStatus(avg, ref, !incomplete) : 'none'
     const sources = [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, v]) => ({ name, share: food + supp > 0 ? Math.round((v / (food + supp)) * 100) / 100 : 0 }))
-    return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, standard: base.value, own: !!own, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources, incomplete, missingCount: missing.size, missing: [...missing.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([name, times]) => ({ name, times })) }
-  })
-  return { from, to, days, sex, age, items }
+    const r2 = (x: number) => Math.round(x * 100) / 100
+    return {
+      code, unit, group, avg: r2(avg), avgFood: r2(avgFood), avgSupp: r2(avgSupp),
+      reference: ref ? r2(ref.value) : null, standard: extra.standard ?? (ref ? r2(ref.value) : null), own: !!extra.own, adjustable: !!extra.adjustable,
+      ul: ref?.ul ?? null, limit: !!ref?.limit, pct: ref && ref.value > 0 ? Math.round((avg / ref.value) * 100) : null,
+      coverage: r2(coverage), status, sources, incomplete, missingCount: missing.size,
+      missing: [...missing.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([name, times]) => ({ name, times })),
+    }
+  }
+  const dri = (code: NutrientCode) => {
+    const base = referenceFor(code, sex, age)!
+    const own = user.settings.nutrientRefs?.[code]
+    return row(code, [code], NUTRIENT_BY_CODE[code].unit, NUTRIENT_BY_CODE[code].group, own ? { ...base, value: own } : base, { standard: base.value, own: !!own, adjustable: true })
+  }
+  // the fats, in reading order: what to keep low, then the kinds, then the omega-3s and cholesterol.
+  // Saturated under 10 % of the energy eaten and trans under 1 % (WHO, US Dietary Guidelines), EPA and
+  // DHA 250 mg a day (EFSA), cholesterol under 300 mg (the older US limit, still the common yardstick).
+  const share = (pct: number) => (avgEnergy > 0 ? { value: (avgEnergy * pct) / 9, ul: null, limit: true } : null)
+  const fats = [
+    row('saturated_fat', ['saturated_fat'], 'g', 'fat', share(0.1)),
+    row('trans_fat', ['trans_fat'], 'g', 'fat', share(0.01)),
+    row('monounsaturated_fat', ['monounsaturated_fat'], 'g', 'fat', null),
+    row('polyunsaturated_fat', ['polyunsaturated_fat'], 'g', 'fat', null),
+    dri('omega3_ala'),
+    row('omega3_epa_dha', ['omega3_epa', 'omega3_dha'], 'mg', 'fat', { value: 250, ul: null, limit: false }),
+    row('cholesterol', ['cholesterol'], 'mg', 'fat', { value: 300, ul: null, limit: true }),
+  ]
+  const fat = row('fat', ['fat'], 'g', 'fat', null)
+  const items = [...DRI_CODES.filter((c) => c !== 'omega3_ala').map(dri), ...fats]
+  // the make-up of the fat for the bar on top of the fats: unsaturated, saturated + trans, and the rest
+  const avgOf = (code: string) => items.find((i) => i.code === code)?.avg ?? 0
+  const r2 = (x: number) => Math.round(x * 100) / 100
+  const fatParts = { total: fat.avg, unsaturated: r2(avgOf('monounsaturated_fat') + avgOf('polyunsaturated_fat')), saturated: r2(avgOf('saturated_fat') + avgOf('trans_fat')), trans: avgOf('trans_fat') }
+  return { from, to, days, sex, age, items, fat: fatParts }
 }
 
 // Only foods people eat by the plate: the Swiss and Taiwan databases' whole-food groups and the USDA survey

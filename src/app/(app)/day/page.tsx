@@ -10,6 +10,7 @@ import { useSearchParams } from 'next/navigation'
 import { useEffect, useState } from 'react'
 import { servingLabel, unitName } from '@/components/units'
 import { useApp } from '@/components/AppProvider'
+import { FatBar } from '@/components/FatBar'
 import { FoodSheet, sheetFoodFromEntry } from '@/components/FoodSheet'
 import { openRecord } from '@/lib/client/record'
 import Icon from '@/components/Icon'
@@ -71,7 +72,7 @@ export default function DayPage() {
     const n = (x: number) => (metric === 'energy' ? fmt.energyNum(x) : metric === 'water' ? fmt.litresNum(x) : fmt.num(Math.round(x), 0))
     return { n: n(v ?? 0), goal: goal ? `/ ${n(goal)} ${unit}`.trimEnd() : unit }
   }
-  const microItems = micro.data?.days ? micro.data.items.filter((i) => i.status !== 'unknown') : []
+  const microItems = micro.data?.days ? micro.data.items.filter((i) => i.status !== 'unknown' && i.status !== 'none') : []
   const kg = weights.data?.items.filter((w) => w.date === date).at(-1)?.weightKg
 
   // the meal plan (Settings, Meals): saved meals set to this weekday, each in its meal until eaten
@@ -206,7 +207,7 @@ export default function DayPage() {
                       {isPartial(totals, f.code) && <span className="miss"> ≥</span>}
                     </span>
                   </div>
-                  {f.code === 'fat' ? <FatBar sums={sums} goal={goal} /> : <Bar value={v ?? 0} max={goal} color={f.color} label={t(`nutrient.${f.code}` as MessageKey)} />}
+                  {f.code === 'fat' ? <FatBar total={sums.fat ?? 0} unsaturated={(sums.monounsaturated_fat ?? 0) + (sums.polyunsaturated_fat ?? 0)} saturated={(sums.saturated_fat ?? 0) + (sums.trans_fat ?? 0)} trans={sums.trans_fat ?? 0} goal={goal} /> : <Bar value={v ?? 0} max={goal} color={f.color} label={t(`nutrient.${f.code}` as MessageKey)} />}
                 </div>
               )
             })}
@@ -679,41 +680,4 @@ function TrainingChip({ date, weightKg }: { date: string; weightKg: number | nul
 function usualStart(workouts: Training['workouts'], fmt: { time: (d: Date) => string }): string | null {
   const m = usualStartMinutes(workouts)
   return m === null ? null : fmt.time(new Date(2000, 0, 1, Math.floor(m / 60), m % 60))
-}
-
-/**
- * Fat in three parts, so the healthy share is plain to see: unsaturated (mono + poly) in a light
- * green, saturated and trans in a dark red, and a faint grey for what the foods did not break down
- * (a food you added with only the total fat). The green and the red are far apart in lightness as
- * well, and the legend names each part, so red-green colour blindness still reads it. Over the
- * target, the bar spans the total and a tick marks the target.
- */
-function FatBar({ sums, goal }: { sums: Partial<Record<NutrientCode, number>>; goal?: number }) {
-  const { t, fmt } = useApp()
-  const total = sums.fat ?? 0
-  const unsat = (sums.monounsaturated_fat ?? 0) + (sums.polyunsaturated_fat ?? 0)
-  const sat = (sums.saturated_fat ?? 0) + (sums.trans_fat ?? 0)
-  const rest = Math.max(0, total - unsat - sat)
-  const span = Math.max(total, goal ?? 0, unsat + sat) || 1
-  const g = (x: number) => fmt.num(Math.round(x))
-  const parts = [
-    { key: 'unsat', v: unsat, color: 'var(--fat-good)', label: t('day.fat.unsat') },
-    { key: 'sat', v: sat, color: 'var(--fat-bad)', label: t(sums.trans_fat ? 'day.fat.satTrans' : 'day.fat.saturated_fat') },
-    { key: 'rest', v: rest, color: 'var(--fat-rest)', label: t('day.fat.rest') },
-  ]
-  return (
-    <>
-      <div className="bar fatbar goalbar" role="img" aria-label={`${t('nutrient.fat')}: ${parts.map((p) => `${p.label} ${g(p.v)} ${fmt.gramUnit}`).join(', ')}`}>
-        {parts.map((p) => p.v > 0 && <i key={p.key} style={{ width: `${(p.v / span) * 100}%`, background: p.color }} />)}
-        {goal && total > goal ? <b style={{ left: `${(goal / span) * 100}%` }} /> : null}
-      </div>
-      {total > 0 && (
-        <div className="day-fact-s fat-legend num">
-          {parts.filter((p) => p.v >= 0.5).map((p) => (
-            <span key={p.key}><i style={{ background: p.color }} />{p.label} {g(p.v)} {fmt.gramUnit}</span>
-          ))}
-        </div>
-      )}
-    </>
-  )
 }

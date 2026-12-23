@@ -26,7 +26,7 @@ export function LocalBoot() {
   const text = step === 'error' ? t('local.boot.failed') : step === 'catalogue' ? t('local.boot.catalogue') : t('local.boot.opening')
   // the first start can take a while: the boot screen stays and says what is happening
   useEffect(() => {
-    if (step === 'error') hideBoot(true)
+    if (step === 'error') hideBoot()
     else holdBoot(text)
   }, [step, text])
   return <p className="text-center small muted" style={{ marginTop: 20 }} role="status">{text}</p>

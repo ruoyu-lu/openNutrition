@@ -4,7 +4,8 @@
 // of leaving the screen under it.
 //
 // Closing: React takes a sheet's nodes out the moment it closes. They are put back for one last
-// slide (inert, out of reach of focus, taps and the edge swipe) and then removed for good.
+// slide (inert, out of reach of focus, taps and the edge swipe), before the next paint and scrolled
+// as they were, and then removed for good.
 //
 // Back: an open sheet has a history entry of its own (the same address, `__sheet` in its state).
 // Back pops it and the sheet closes. A sheet closed any other way (Cancel, Save, a step that goes to
@@ -12,11 +13,13 @@
 // navigation that closed it. Back later steps over such an entry by itself, so it costs no press.
 
 export const CLOSE_MS = 300
+/** a sheet swiped away is off the screen already: it only has to go */
+export const DRAGGED_CLOSE_MS = 120
 
 const reduced = () => typeof window !== 'undefined' && !!window.matchMedia?.('(prefers-reduced-motion: reduce)').matches
 
-/** The last slide of a sheet that has just closed: `sheet` and its shade, already out of the page. */
-export function slideOut(sheet: HTMLElement | null, scrim: HTMLElement | null) {
+/** The last slide of a sheet that has just closed: `sheet` and its shade, already out of the page, scrolled to `y`. */
+export function slideOut(sheet: HTMLElement | null, scrim: HTMLElement | null, y = 0) {
   if (typeof document === 'undefined' || !sheet || sheet.isConnected || reduced()) return
   const dragged = !!sheet.style.transform // swiped away: it is off the screen already
   for (const el of [scrim, sheet]) {
@@ -29,10 +32,12 @@ export function slideOut(sheet: HTMLElement | null, scrim: HTMLElement | null) {
     document.body.appendChild(el)
   }
   if (!dragged) sheet.classList.add('slide-down')
+  // a node taken out of the page forgets how far it was scrolled
+  if (y) sheet.scrollTop = y
   window.setTimeout(() => {
     sheet.remove()
     scrim?.remove()
-  }, dragged ? 120 : CLOSE_MS)
+  }, dragged ? DRAGGED_CLOSE_MS : CLOSE_MS)
 }
 
 /* ---------- Back closes the sheet on top ---------- */

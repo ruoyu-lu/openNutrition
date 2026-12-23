@@ -1,6 +1,6 @@
 'use client'
 // Shared UI primitives in the openGym idiom.
-import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
+import { useEffect, useId, useLayoutEffect, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useRouter } from 'next/navigation'
 import { goBack } from '@/lib/client/format'
@@ -247,6 +247,29 @@ export function Sheet({ open, onClose, title, children, labelledBy, full, head }
     close.current = onClose
   }, [onClose])
 
+  // How far down the sheet was scrolled: once React has taken its nodes out, they no longer know.
+  const scrolled = useRef(0)
+  // The last slide down. React takes a closing sheet's nodes out of the page; they are put back for
+  // the slide, as they were, scrolled where they were. Done from a layout effect, so before the next
+  // paint: from a passive one (as it was), after a save or Back the browser could paint a frame
+  // without the sheet first, and a sheet scrolled down came back at its top, its content jumping.
+  useLayoutEffect(() => {
+    if (!open) return
+    scrolled.current = 0
+    const sheetEl = ref.current
+    const scrimEl = scrimRef.current
+    const onScroll = () => {
+      scrolled.current = sheetEl?.scrollTop ?? 0
+    }
+    sheetEl?.addEventListener('scroll', onScroll, { passive: true })
+    return () => {
+      sheetEl?.removeEventListener('scroll', onScroll)
+      // the nodes may still be in the page at this point (the parent going away removes them later in
+      // the same commit): the microtask runs once they are out, still before the paint
+      queueMicrotask(() => slideOut(sheetEl, scrimEl, scrolled.current))
+    }
+  }, [open])
+
   useEffect(() => {
     if (!open) return
     // Escape closes and Tab stays inside, but only for the sheet on top: a drink sheet opened from
@@ -357,12 +380,8 @@ export function Sheet({ open, onClose, title, children, labelledBy, full, head }
     el?.addEventListener('touchmove', move, { passive: false })
     el?.addEventListener('touchend', end)
     el?.addEventListener('touchcancel', end)
-    // the nodes as they are: React takes them out on closing, the last slide puts them back a moment
-    const sheetEl = ref.current
-    const scrimEl = scrimRef.current
     return () => {
       left()
-      queueMicrotask(() => slideOut(sheetEl, scrimEl))
       document.removeEventListener('keydown', onKey)
       vv?.removeEventListener('resize', fit)
       vv?.removeEventListener('scroll', fit)

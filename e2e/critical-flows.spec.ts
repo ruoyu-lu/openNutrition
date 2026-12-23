@@ -281,7 +281,7 @@ test('13. offline: water logged without a connection shows at once, survives a r
     await page.reload()
     await page.waitForFunction(() => !!navigator.serviceWorker?.controller)
   })
-  await page.waitForTimeout(1500) // let the worker warm the screens
+  await page.waitForTimeout(6500) // let the worker warm the screens (the app asks it to 4 s after loading)
   await page.context().setOffline(true)
   await card.getByRole('button', { name: '+250 ml' }).click()
   await expect(card.locator('.water-head b')).toContainText('0.5')

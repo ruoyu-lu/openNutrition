@@ -1,6 +1,6 @@
 // The local food catalogue: storage, search, barcode lookup, duplicates and contributions.
 
-import { and, desc, eq, getTableColumns, inArray, isNull, notLike, or, sql, type SQL } from 'drizzle-orm'
+import { and, desc, eq, inArray, isNull, notLike, or, sql, type SQL } from 'drizzle-orm'
 import { z } from 'zod'
 import type { Db } from '@/db'
 import { foodBarcodes, foods, recentSearches } from '@/db/schema'
@@ -14,6 +14,7 @@ import { barcodeProviders, searchProvider } from '../sources/registry'
 import { ProviderError, type NormalizedFood } from '../sources/types'
 import { englishFor, vietnameseTokens } from './terms'
 import { dedupeKey, searchKey } from './text'
+import { FUZZY_LIMIT, withFuzzyThreshold } from './fuzzy'
 
 export type Food = typeof foods.$inferSelect
 
@@ -234,6 +235,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   const energyCol = sql`(${foods.nutrients} ->> 'energy')::float`
   const proteinDensity = sql`(case when ${energyCol} >= 10 then (${foods.nutrients} ->> 'protein')::float / ${energyCol} end) desc nulls last`
   let order: SQL[]
+  let matchAll: SQL | null = null
   if (key) {
     // connecting words never have to match ("petto di pollo", "flocons d'avoine", "milk of ...")
     const words = key.split(' ').filter((t) => t.length > 0)
@@ -253,7 +255,7 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
     // the same query in English, for ranking
     const en = tokens.map((t) => englishFor(t, locale)[0] ?? t).join(' ')
     // token match OR trigram word similarity, so "protien" still finds "protein"
-    where.push(sql`((${allTokens}) or word_similarity(${key}, ${foods.searchText}) >= 0.45)`)
+    matchAll = allTokens
     const first = englishFor(tokens[0], locale)[0] ?? tokens[0]
     const unusual = UNUSUAL.filter((w) => !key.includes(w.slice(0, 5)))
     const staple = [...STAPLE, ...(STAPLE_FOR[tokens[0]] ?? [])].filter((w) => !key.includes(w))
@@ -305,24 +307,40 @@ export async function searchFoods(db: Db, userId: string, input: SearchInput, lo
   // Done in SQL so page 2 continues where page 1 stopped instead of repeating hidden copies.
   // a final tiebreak keeps equally good results in the same order on every page
   const ranking = sql.join([...order, sql`${foods.id}`], sql`, `)
-  const ranked = db
-    .select({ ...getTableColumns(foods), pos: sql<number>`row_number() over (order by ${ranking})`.as('pos') })
-    .from(foods)
-    .where(and(...where))
-    .as('ranked')
-  const copies = db
-    .select({ ...Object.fromEntries(Object.keys(getTableColumns(foods)).map((k) => [k, ranked[k as keyof typeof ranked]])), pos: ranked.pos, copy: sql<number>`row_number() over (partition by ${ranked.searchText} order by ${ranked.pos})`.as('copy') })
-    .from(ranked)
-    .as('copies')
-  const rows = await db
-    .select()
-    .from(copies)
-    .where(sql`${copies.copy} = 1`)
-    .orderBy(copies.pos)
-    .limit(input.pageSize + 1)
-    .offset((input.page - 1) * input.pageSize)
-  const items = rows.map(({ copy: _c, pos: _p, ...f }) => f as Food)
-  return { items: items.slice(0, input.pageSize), hasMore: items.length > input.pageSize }
+  // ranked by id alone, and only the page's rows read whole: carrying every column (the nutrients
+  // are the bulk of a row) through two sorts cost more than the ranking itself on a short query
+  const page = async (match: SQL) => {
+    const ranked = db
+      .select({ id: foods.id, searchText: foods.searchText, pos: sql<number>`row_number() over (order by ${ranking})`.as('pos') })
+      .from(foods)
+      .where(and(...where, match))
+      .as('ranked')
+    const copies = db
+      .select({ id: ranked.id, pos: ranked.pos, copy: sql<number>`row_number() over (partition by ${ranked.searchText} order by ${ranked.pos})`.as('copy') })
+      .from(ranked)
+      .as('copies')
+    const ids = await db
+      .select({ id: copies.id })
+      .from(copies)
+      .where(sql`${copies.copy} = 1`)
+      .orderBy(copies.pos)
+      .limit(input.pageSize + 1)
+      .offset((input.page - 1) * input.pageSize)
+    const shown = ids.slice(0, input.pageSize).map((r) => r.id)
+    const rows = shown.length ? await db.select().from(foods).where(inArray(foods.id, shown)) : []
+    const byId = new Map(rows.map((f) => [f.id, f]))
+    return { items: shown.map((id) => byId.get(id)).filter((f): f is Food => !!f), hasMore: ids.length > input.pageSize }
+  }
+  // Foods with every word come first, and the fuzzy ones ("protien" for "protein") only after all of
+  // them, so when the words alone fill this page the fuzzy ones cannot change it: most searches end here.
+  const exact = await page(matchAll!)
+  if (exact.hasMore) return exact
+  // The fuzzy ones come from the trigram index, as a list of ids. Asked inside the big query, as
+  // `or key <% search_text`, the planner scans the table instead (a two-character Chinese word gives
+  // the index nothing to look up) and works out the similarity of every one of its 15,000 rows.
+  const near = await withFuzzyThreshold(db, (tx) => tx.select({ id: foods.id }).from(foods).where(sql`${key} <% ${foods.searchText}`).limit(FUZZY_LIMIT))
+  if (!near.length) return exact
+  return page(sql`(${matchAll!} or ${inArray(foods.id, near.map((r) => r.id))})`)
 }
 
 export async function rememberSearch(db: Db, userId: string, q: string) {

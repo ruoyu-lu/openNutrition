@@ -10,7 +10,11 @@ const nextConfig: NextConfig = {
   env: { NEXT_PUBLIC_APP_VERSION: process.env.NEXT_PUBLIC_APP_VERSION ?? version },
   poweredByHeader: false,
   // Upgrade reminders in next dev/build and the default for `next upgrade --agent` (security advisories only).
-  experimental: { agentUpgrade: 'security' },
+  // A tab the person has opened in the last five minutes opens again without asking the server
+  // for its page first: every screen draws itself in the browser from the API, so the server's
+  // part of a page (the same for everyone) does not change, and the round trip only made each
+  // tab switch wait (on a server far away, 0.1 to 0.3 s each time).
+  experimental: { agentUpgrade: 'security', staleTimes: { dynamic: 300 } },
   // Native / WASM packages are loaded from node_modules at runtime instead of being bundled.
   serverExternalPackages: ['web-push', 'sharp', '@electric-sql/pglite', 'postgres'],
   async redirects() {

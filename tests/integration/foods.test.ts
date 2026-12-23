@@ -58,6 +58,23 @@ describe('catalogue search', () => {
     const swiss = await call(search, 'GET', '/api/v1/foods?q=hafer&source=swiss', { cookie: alice.cookie })
     expect(swiss.json.items.map((f: { source: string }) => f.source)).toEqual(['swiss'])
   })
+  it('lists the foods with every word first, then the near ones, page after page (the near ones come from the trigram index)', async () => {
+    await upsertFoods(h.db, [
+      base({ sourceId: 'tom-1', name: 'Tomatos, sun dried, brand A' }),
+      base({ sourceId: 'tom-2', name: 'Tomatos sauce, brand B' }),
+      base({ sourceId: 'tom-3', name: 'Tomatoes, red, ripe, raw' }),
+    ])
+    const page = async (n: number) => (await call(search, 'GET', `/api/v1/foods?q=tomatos&pageSize=1&page=${n}`, { cookie: alice.cookie })).json
+    const [p1, p2, p3, p4] = [await page(1), await page(2), await page(3), await page(4)]
+    // the two that have the word as typed, then the near one: one per page, none twice, none lost
+    expect([p1, p2].map((p) => p.items[0].name).sort()).toEqual(['Tomatos sauce, brand B', 'Tomatos, sun dried, brand A'])
+    expect(p3.items.map((f: { name: string }) => f.name)).toEqual(['Tomatoes, red, ripe, raw'])
+    expect([p1.hasMore, p2.hasMore, p3.hasMore]).toEqual([true, true, false])
+    expect(p4.items).toEqual([])
+    // the threshold is set for the search only, never left on the connection
+    const r = await h.db.execute(sql`select current_setting('pg_trgm.word_similarity_threshold', true) as t`)
+    expect(['0.6', '', null]).toContain((r as unknown as { rows: { t: string | null }[] }).rows[0].t)
+  })
   it('a German search finds the English record too', async () => {
     const names = async (q: string) => (await call(search, 'GET', `/api/v1/foods?q=${encodeURIComponent(q)}`, { cookie: alice.cookie })).json.items.map((f: { name: string }) => f.name)
     expect(await names('Hähnchenbrust')).toContain('Chicken, breast, skinless, raw')

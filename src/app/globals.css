@@ -400,7 +400,8 @@ textarea.field { min-height: 92px; resize: vertical; line-height: 1.42; }
 .switch[aria-checked="true"] { background: var(--acc); }
 .switch[aria-checked="true"]::after { transform: translateX(20px); }
 
-.scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.4); -webkit-backdrop-filter: blur(2px); backdrop-filter: blur(2px); touch-action: none; overscroll-behavior: none; animation: fadein var(--med) var(--ease); }
+/* no backdrop blur on the shade: under it WebKit has to redraw the glass tab bar (blurred itself) while the shade fades, a known source of flashes on the iPhone */
+.scrim { position: fixed; inset: 0; z-index: 60; background: rgba(0, 0, 0, 0.4); touch-action: none; overscroll-behavior: none; animation: fadein var(--med) var(--ease); }
 .sheet { position: fixed; inset-inline: 0; bottom: var(--kb, 0px); z-index: 61; margin: 0 auto; max-width: 640px; background: var(--bg-el); border-radius: var(--r-xl) var(--r-xl) 0 0; padding: 8px 18px calc(20px + var(--sab)); max-height: min(90dvh, calc(var(--vvh, 100dvh) - var(--sat) - 8px)); overflow-y: auto; animation: sheetup 0.34s var(--ease); overscroll-behavior: contain; touch-action: pan-y; }
 .sheet.full { height: min(92dvh, calc(var(--vvh, 100dvh) - var(--sat) - 8px)); }
 .sheet.kb { padding-bottom: 12px; }

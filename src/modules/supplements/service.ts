@@ -10,6 +10,7 @@ import { allBarcodeKeys, normalizeBarcode } from '@/lib/barcode'
 import { HttpError, notFound } from '@/server/http'
 import type { User } from '@/server/session'
 import { searchKey } from '../foods/text'
+import { withFuzzyThreshold } from '../foods/fuzzy'
 import { LICENSES } from '../sources/licenses'
 import type { NormalizedSupplement } from '../sources/dsld'
 import { normalizeIngredient, supplementContribution } from './normalize'
@@ -84,14 +85,16 @@ export async function searchSupplements(db: Db, userId: string, input: z.infer<t
   const key = searchKey(input.q)
   const where: SQL[] = [visibleTo(userId)]
   if (input.category) where.push(eq(supplements.category, input.category as Supplement['category']))
-  if (key) where.push(sql`(${supplements.searchText} like ${'%' + key.replace(/[\\%_]/g, (c) => '\\' + c) + '%'} or word_similarity(${key}, ${supplements.searchText}) >= 0.45)`)
-  const rows = await db
+  if (key) where.push(sql`(${supplements.searchText} like ${'%' + key.replace(/[\\%_]/g, (c) => '\\' + c) + '%'} or ${key} <% ${supplements.searchText})`)
+  // `<%` goes through the trigram index (see withFuzzyThreshold)
+  const find = async (tx: Db) => tx
     .select()
     .from(supplements)
     .where(and(...where))
     .orderBy(key ? sql`word_similarity(${key}, ${supplements.searchText}) desc` : desc(supplements.updatedAt), asc(supplements.name))
     .limit(input.pageSize + 1)
     .offset((input.page - 1) * input.pageSize)
+  const rows = key ? await withFuzzyThreshold(db, find) : await find(db)
   const page = rows.slice(0, input.pageSize)
   const ings = page.length ? await db.select().from(supplementIngredients).where(inArray(supplementIngredients.supplementId, page.map((r) => r.id))) : []
   return {

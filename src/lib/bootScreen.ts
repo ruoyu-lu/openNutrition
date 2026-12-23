@@ -14,7 +14,7 @@ const SEEDS: [number, number, number][] = Array.from({ length: 12 }, (_, i) => {
   return [Math.round(x * 10) / 10, Math.round(y * 10) / 10, Math.round(((Math.atan2(-x, y) * 180) / Math.PI) * 10) / 10]
 })
 
-/** How long the logo takes to build, and one turn of the seed wave (lib/client/boot.ts waits for these). */
+/** How long the logo takes to build, and one turn of the seed wave. */
 export const BOOT_BUILT_MS = 900
 export const BOOT_WAVE_DELAY_MS = 950
 export const BOOT_WAVE_MS = 1800

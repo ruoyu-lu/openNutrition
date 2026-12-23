@@ -16,7 +16,7 @@ export function BootGate() {
     const soft = setTimeout(() => {
       if (!bootIsHeld()) hideBoot()
     }, 15000)
-    const hard = setTimeout(() => hideBoot(true), 120000)
+    const hard = setTimeout(() => hideBoot(), 120000)
     return () => {
       clearTimeout(soft)
       clearTimeout(hard)

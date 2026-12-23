@@ -143,7 +143,7 @@ function DayCard({ date, today }: { date: string; today: string }) {
   const logged = !!day.data && (day.data.meals.some((m) => m.entries.length) || day.data.drinks.entries.length > 0)
   const future = date > today
   const title = `${fmt.date(date, { month: 'long', day: 'numeric', weekday: 'long' })}${date === today || Math.abs(Date.parse(date) - Date.parse(today)) <= 86_400_000 ? ` · ${relDay(date, t, fmt.date)}` : ''}`
-  const microItems = micro.data?.days ? micro.data.items.filter((i) => i.status !== 'unknown') : []
+  const microItems = micro.data?.days ? micro.data.items.filter((i) => i.status !== 'unknown' && i.status !== 'none') : []
   const big = conf.slice(0, 3)
   const amount = (metric: string, v: number | undefined, goal: number | undefined) => {
     const unit = metric === 'energy' ? fmt.energyUnit : metric === 'supplements' ? '' : fmt.gramUnit

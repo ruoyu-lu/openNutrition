@@ -69,7 +69,7 @@ export function referencePerson(p: { sex: DriSex; calcAs?: 'male' | 'female'; bi
   return { sex: p.sex === 'other' && p.calcAs ? p.calcAs : p.sex, age: Math.min(100, Math.max(14, year - p.birthYear)) }
 }
 
-export type DriStatus = 'low' | 'close' | 'good' | 'high' | 'maybe' | 'unsure'
+export type DriStatus = 'low' | 'close' | 'good' | 'high' | 'maybe' | 'unsure' | 'none'
 
 /**
  * How an average compares: below 70 % is low, below 100 % close, then good; above the upper limit

@@ -1126,7 +1126,7 @@ body:has(.multi-bar) .app-stack > .page { padding-bottom: calc(170px + var(--sab
 .sheet-foot.two { display: grid; grid-template-columns: 1fr 2fr; gap: 10px; }
 
 /* ---- Nutrients tab: three counts on top ---- */
-.nutr-counts { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 6px; }
+.nutr-counts { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-bottom: 6px; }
 .nutr-counts > div { background: var(--bg-el); border-radius: var(--r-card); padding: 10px 12px; font-size: 0.8125rem; color: var(--label-2); }
 :root[data-theme="light"] .nutr-counts > div { background: var(--surface, #fff); }
 .nutr-counts b { display: block; font-size: 1.5rem; font-weight: 700; color: var(--c); letter-spacing: -0.02em; }

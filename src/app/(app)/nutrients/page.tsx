@@ -1,6 +1,8 @@
 'use client'
 // Vitamins and minerals: your average over a week or a month against the reference for someone of
-// your sex and age. Where most of your food does not say, we say "not enough data", not "low".
+// your sex and age. A food that does not state a nutrient counts as 0; when such foods are more than a
+// tenth of what you ate, the amount is a lower bound ("≥ 35 mg") and short of the reference it is
+// "maybe low". The foods without it are named either way, when you open the row.
 import Link from 'next/link'
 import { Fragment, useState } from 'react'
 import { useApp } from '@/components/AppProvider'
@@ -13,7 +15,7 @@ import { useSearchParams } from 'next/navigation'
 import type { MessageKey } from '@/i18n'
 import { NUTRIENT_BY_CODE, type NutrientCode, type NutrientGroup } from '@/lib/nutrients/registry'
 
-type Status = 'low' | 'close' | 'good' | 'high' | 'unknown'
+type Status = 'low' | 'close' | 'good' | 'high' | 'maybe' | 'unsure'
 interface Item {
   code: NutrientCode
   unit: string
@@ -29,10 +31,15 @@ interface Item {
   coverage: number
   status: Status
   sources: { name: string; share: number }[]
+  /** foods without this nutrient brought over 10 % of the energy: the amount is "at least" */
+  incomplete: boolean
+  /** foods eaten in the range that do not state this nutrient (counted as 0), most often eaten first */
+  missingCount: number
+  missing: { name: string; times: number }[]
 }
 
-const ORDER: Status[] = ['low', 'high', 'close', 'good', 'unknown']
-const COLOR: Record<Status, string> = { low: 'var(--orange)', close: 'var(--yellow)', good: 'var(--green)', high: 'var(--red)', unknown: 'var(--grey)' }
+const ORDER: Status[] = ['low', 'high', 'close', 'maybe', 'unsure', 'good']
+const COLOR: Record<Status, string> = { low: 'var(--orange)', close: 'var(--yellow)', good: 'var(--green)', high: 'var(--red)', maybe: 'var(--grey)', unsure: 'var(--grey)' }
 
 const SECTIONS: { key: string; groups: NutrientGroup[] }[] = [
   { key: 'vitamin', groups: ['vitamin'] },
@@ -83,6 +90,7 @@ export default function NutrientsPage() {
         <>
           <div className="nutr-counts">
             <div style={{ '--c': 'var(--orange)' } as React.CSSProperties}><b className="num">{count(['low', 'close'])}</b>{t('nutr.count.low')}</div>
+            <div style={{ '--c': 'var(--grey)' } as React.CSSProperties}><b className="num">{count(['maybe'])}</b>{t('nutr.count.maybe')}</div>
             <div style={{ '--c': 'var(--green)' } as React.CSSProperties}><b className="num">{count(['good'])}</b>{t('nutr.count.good')}</div>
             <div style={{ '--c': 'var(--red)' } as React.CSSProperties}><b className="num">{count(['high'])}</b>{t('nutr.count.high')}</div>
           </div>
@@ -93,11 +101,8 @@ export default function NutrientsPage() {
                 <button className="lrow tap nutr-row" aria-expanded={open === i.code} onClick={() => setOpen(open === i.code ? null : i.code)}>
                   <span className="lrow-m">
                     <span className="lrow-t">{t(`nutrient.${i.code}` as MessageKey)}</span>
-                    {i.status !== 'unknown' ? (
-                      <Bar value={i.avg} max={i.status === 'good' ? Math.max(i.reference, i.avg) : i.reference} color={COLOR[i.status]} label={t(`nutrient.${i.code}` as MessageKey)} />
-                    ) : (
-                      <span className="lrow-s">{t('nutr.coverage', { pct: Math.round(i.coverage * 100) })}</span>
-                    )}
+                    <Bar value={i.avg} max={i.status === 'good' ? Math.max(i.reference, i.avg) : i.reference} color={COLOR[i.status]} label={t(`nutrient.${i.code}` as MessageKey)} />
+                    {i.incomplete && <span className="lrow-s">{t('nutr.missing', { n: i.missingCount })}</span>}
                     {open === i.code && (
                       <span className="lrow-s nutr-more">
                         {i.limit ? t('nutr.limit', { ref: amount(i.reference, i.unit) }) : t('nutr.ref', { ref: amount(i.reference, i.unit) })}
@@ -105,17 +110,18 @@ export default function NutrientsPage() {
                         {i.ul !== null && ` · ${t('nutr.ul', { ul: amount(i.ul, i.unit) })}`}
                         {i.avgSupp > 0 && ` · ${t('nutr.fromSupp', { v: amount(i.avgSupp, i.unit) })}`}
                         {i.sources.length > 0 && <><br />{t('nutr.sources')}: {i.sources.map((s) => `${s.name} ${Math.round(s.share * 100)} %`).join(', ')}</>}
+                        {i.missingCount > 0 && <><br />{t('nutr.missingList', { list: i.missing.map((m) => (m.times > 1 ? `${m.name} ×${m.times}` : m.name)).join(', ') + (i.missingCount > i.missing.length ? ' …' : '') })}</>}
                       </span>
                     )}
                   </span>
                   <span className="lrow-v num">
-                    {/* no food stated it: unknown, not zero (a "0 µg" read like you ate none) */}
-                    {i.status === 'unknown' && i.coverage === 0 && i.avgSupp <= 0 ? <span className="dim">–</span> : amount(i.avg, i.unit)}
-                    <span className="block small" style={{ color: COLOR[i.status] }}>{t(`nutr.status.${i.status}` as MessageKey)}{i.status === 'unknown' ? '' : ` ${fmt.pct(i.pct)}`}</span>
+                    {/* nothing stated it: a dash, not "≥ 0 µg" */}
+                    {i.avg <= 0 && i.incomplete ? <span className="dim">–</span> : `${i.incomplete ? '≥ ' : ''}${amount(i.avg, i.unit)}`}
+                    <span className="block small" style={{ color: COLOR[i.status] }}>{t(`nutr.status.${i.status}` as MessageKey)}{(i.avg > 0 || !i.incomplete) && i.status !== 'unsure' ? ` ${i.incomplete ? '≥' : ''}${fmt.pct(i.pct)}` : ''}</span>
                   </span>
                 </button>
                 {open === i.code && <OwnReference key={`${i.code}-${i.reference}`} item={i} amount={amount} onSaved={r.reload} />}
-                {open === i.code && !i.limit && (g.s === 'low' || g.s === 'close' || i.status === 'unknown') && (
+                {open === i.code && !i.limit && (i.status === 'low' || i.status === 'close' || i.status === 'maybe') && (
                   <Link href={`/nutrients/${i.code}`} className="lrow tap text-acc-ink">
                     <span className="lrow-m"><span className="lrow-t">{t('nutr.findSources', { name: t(`nutrient.${i.code}` as MessageKey) })}</span></span>
                     <span className="lrow-c"><Icon name="chevronRight" /></span>

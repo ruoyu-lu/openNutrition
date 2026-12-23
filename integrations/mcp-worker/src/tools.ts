@@ -343,7 +343,7 @@ export const TOOLS: Tool[] = [
         logged_days: logged.length,
         average_per_logged_day: done.length ? avgOf(done) : logged.length ? avgOf(logged) : {},
         daily: logged.map((d) => ({ date: d.date, ...keyNutrients(d.food), ...(d.targets?.energy ? { target_kcal: Math.round(d.targets.energy) } : {}), ...(d.incomplete ? { incomplete: true } : {}) })),
-        ...(micro && micro.days > 0 ? { micronutrients: { low: group('low'), close: group('close'), on_target: group('good'), over_upper_limit: group('high') } } : {}),
+        ...(micro && micro.days > 0 ? { micronutrients: { low: group('low'), close: group('close'), on_target: group('good'), over_upper_limit: group('high'), possibly_low_some_foods_lack_data: group('maybe') } } : {}),
       }
     },
   },

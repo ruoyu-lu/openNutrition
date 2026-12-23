@@ -306,10 +306,18 @@ export function parseRange(params: URLSearchParams) {
   return r.data
 }
 
+/** Share of the eaten energy from foods that do not state a nutrient above which its total is only "at least". */
+export const INCOMPLETE_SHARE = 0.1
+
 /**
- * Vitamins and minerals over a range against the reference values for this person. Honest about
- * gaps: `coverage` is the share of eaten energy whose food states this nutrient, and below 60 % the
- * report says "not enough data" instead of "low". Supplements count, and are shown apart.
+ * Vitamins and minerals over a range against the reference values for this person. A food that does
+ * not state a nutrient counts as 0. When such foods brought more than INCOMPLETE_SHARE of the energy,
+ * the average is a lower bound (`incomplete`) and the status says "maybe" where only the full data
+ * could tell; a slice of bread without the data does not turn the whole page into "at least". Either
+ * way `missing` names those foods (with how often they were eaten). Energy, not weight, because foods
+ * people add themselves often have no weight, and a drink's water would count like food. `coverage`
+ * is still the share of energy whose food states the nutrient. Supplements count, and are shown
+ * apart. Zero-energy entries (water) never count as missing.
  */
 export async function nutrientReport(db: Db, user: User, from: string, to: string) {
   const entries = await db
@@ -330,9 +338,15 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     let food = 0
     let known = 0
     const bySource = new Map<string, number>()
+    const missing = new Map<string, number>()
+    let missingEnergy = 0
     for (const e of entries) {
       const v = e.nutrients[code]
-      if (v === undefined) continue
+      if (v === undefined) {
+        if ((e.nutrients.energy ?? 0) > 0) missing.set(e.name, (missing.get(e.name) ?? 0) + 1)
+        missingEnergy += e.nutrients.energy ?? 0
+        continue
+      }
       food += v
       known += e.nutrients.energy ?? 0
       if (v > 0) bySource.set(e.name, (bySource.get(e.name) ?? 0) + v)
@@ -348,11 +362,11 @@ export async function nutrientReport(db: Db, user: User, from: string, to: strin
     const avgFood = days ? food / days : 0
     const avgSupp = days ? supp / days : 0
     const avg = avgFood + avgSupp
-    // a supplement that alone covers the reference settles it, whatever the food data says
-    let status = driStatus(avg, ref, coverage)
-    if (status === 'unknown' && !ref.limit && avgSupp >= ref.value && (ref.ul === null || avg <= ref.ul)) status = 'good'
+    // a lower bound when foods without the data brought a fair share of the energy; reaching the reference settles it
+    const incomplete = totalEnergy > 0 && missingEnergy / totalEnergy > INCOMPLETE_SHARE
+    const status = driStatus(avg, ref, !incomplete)
     const sources = [...bySource.entries()].sort((a, b) => b[1] - a[1]).slice(0, 3).map(([name, v]) => ({ name, share: food + supp > 0 ? Math.round((v / (food + supp)) * 100) / 100 : 0 }))
-    return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, standard: base.value, own: !!own, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources }
+    return { code, unit: NUTRIENT_BY_CODE[code].unit, avg: Math.round(avg * 100) / 100, avgFood: Math.round(avgFood * 100) / 100, avgSupp: Math.round(avgSupp * 100) / 100, reference: ref.value, standard: base.value, own: !!own, ul: ref.ul, limit: ref.limit, pct: Math.round((avg / ref.value) * 100), coverage: Math.round(coverage * 100) / 100, status, sources, incomplete, missingCount: missing.size, missing: [...missing.entries()].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([name, times]) => ({ name, times })) }
   })
   return { from, to, days, sex, age, items }
 }

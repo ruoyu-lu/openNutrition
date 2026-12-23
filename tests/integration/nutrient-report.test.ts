@@ -29,30 +29,61 @@ describe('reference values', () => {
     expect(referenceFor('magnesium', 'other', 40)?.value).toBe(370)
     expect(referenceFor('energy', 'male', 30)).toBeNull()
   })
-  it('never calls a nutrient low without the data to say so', () => {
+  it('treats a total with foods missing as a lower bound: only "maybe" low, but a reached reference or a passed limit stays certain', () => {
     const ref = { value: 100, ul: 200, limit: false }
-    expect(driStatus(50, ref, 0.9)).toBe('low')
-    expect(driStatus(50, ref, 0.3)).toBe('unknown')
-    expect(driStatus(90, ref, 1)).toBe('close')
-    expect(driStatus(250, ref, 1)).toBe('high')
-    expect(driStatus(2600, { value: 2300, ul: null, limit: true }, 1)).toBe('high')
+    expect(driStatus(50, ref, true)).toBe('low')
+    expect(driStatus(90, ref, true)).toBe('close')
+    expect(driStatus(50, ref, false)).toBe('maybe')
+    expect(driStatus(90, ref, false)).toBe('maybe')
+    expect(driStatus(120, ref, false)).toBe('good')
+    expect(driStatus(250, ref, true)).toBe('high')
+    expect(driStatus(250, ref, false)).toBe('high')
+    const sodium = { value: 2300, ul: null, limit: true }
+    expect(driStatus(2600, sodium, true)).toBe('high')
+    expect(driStatus(2600, sodium, false)).toBe('high')
+    expect(driStatus(1200, sodium, true)).toBe('good')
+    expect(driStatus(1200, sodium, false)).toBe('unsure')
   })
 })
 
 describe('nutrient report', () => {
-  it('averages per logged day, judges iron low for a woman, calcium unknown, sodium high, with sources', async () => {
+  it('averages per logged day, judges iron low for a woman, calcium maybe low, sodium high, with sources', async () => {
     const r = await call(report, 'GET', '/x?from=2026-10-09&to=2026-10-11', { cookie: alice.cookie })
     expect(r.status).toBe(200)
     expect(r.json).toMatchObject({ days: 2, sex: 'female' })
     const by = Object.fromEntries(r.json.items.map((i: { code: string }) => [i.code, i]))
-    expect(by.iron).toMatchObject({ avg: 6, reference: 18, status: 'low', coverage: 1 })
+    expect(by.iron).toMatchObject({ avg: 6, reference: 18, status: 'low', coverage: 1, incomplete: false, missingCount: 0, missing: [] })
     expect(by.iron.sources[0]).toEqual({ name: 'Lentil bowl', share: 1 })
     expect(by.vitamin_c).toMatchObject({ avg: 90, status: 'good' })
-    expect(by.calcium).toMatchObject({ status: 'unknown' })
+    // the lentil bowl does not state calcium: counted as 0, named, and the 400 mg is "at least"
+    expect(by.calcium).toMatchObject({ avg: 400, status: 'maybe', incomplete: true, missingCount: 1, missing: [{ name: 'Lentil bowl', times: 2 }] })
     expect(by.calcium.coverage).toBeCloseTo(300 / 1800, 2)
-    expect(by.sodium).toMatchObject({ status: 'high', limit: true })
+    // the yogurt does not state sodium, but what is known already passes the limit
+    expect(by.sodium).toMatchObject({ status: 'high', limit: true, missingCount: 1 })
   })
-  it('your own number replaces the reference until you take it back', async () => {
+  it('never names a zero-energy entry as missing, and a reached reference with gaps is still covered', async () => {
+    const bob = await signUp('bob-lower-bound')
+    await call(add, 'POST', '/x', { cookie: bob.cookie, body: entry('2026-10-12', 'Water', { energy: 0 }) })
+    await call(add, 'POST', '/x', { cookie: bob.cookie, body: entry('2026-10-12', 'Orange juice', { energy: 110, vitamin_c: 120 }) })
+    await call(add, 'POST', '/x', { cookie: bob.cookie, body: entry('2026-10-12', 'Instant noodles', { energy: 490 }) })
+    const r = await call(report, 'GET', '/x?from=2026-10-12&to=2026-10-12', { cookie: bob.cookie })
+    const by = Object.fromEntries(r.json.items.map((i: { code: string }) => [i.code, i]))
+    expect(by.vitamin_c).toMatchObject({ avg: 120, status: 'good', incomplete: true, missingCount: 1, missing: [{ name: 'Instant noodles', times: 1 }] })
+    expect(by.sodium).toMatchObject({ avg: 0, status: 'unsure', missingCount: 2 })
+    expect(by.iron).toMatchObject({ status: 'maybe' })
+  })
+  it('lets a small food without the data pass: the total and the verdict stay as they are, the food is still named', async () => {
+    const cara = await signUp('cara-bread')
+    await call(add, 'POST', '/x', { cookie: cara.cookie, body: entry('2026-10-13', 'Rice and beans', { energy: 1900, iron: 4, calcium: 300 }) })
+    await call(add, 'POST', '/x', { cookie: cara.cookie, body: entry('2026-10-13', 'Slice of bread', { energy: 80 }) })
+    const r = await call(report, 'GET', '/x?from=2026-10-13&to=2026-10-13', { cookie: cara.cookie })
+    const by = Object.fromEntries(r.json.items.map((i: { code: string }) => [i.code, i]))
+    // 80 of 1980 kcal is about 4 %: under the 10 % line
+    expect(by.iron).toMatchObject({ avg: 4, status: 'low', incomplete: false, missingCount: 1, missing: [{ name: 'Slice of bread', times: 1 }] })
+    expect(by.calcium).toMatchObject({ status: 'low', incomplete: false })
+  })
+  it('your own number replaces the reference until you take it back'
+, async () => {
     const set = (refs: Record<string, number>) => call(patchMe, 'PATCH', '/x', { cookie: alice.cookie, body: { settings: { nutrientRefs: refs } } })
     expect((await set({ iron: 6 })).status).toBe(200)
     const get = async () => Object.fromEntries((await call(report, 'GET', '/x?from=2026-10-09&to=2026-10-11', { cookie: alice.cookie })).json.items.map((i: { code: string }) => [i.code, i]))

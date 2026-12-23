@@ -69,16 +69,19 @@ export function referencePerson(p: { sex: DriSex; calcAs?: 'male' | 'female'; bi
   return { sex: p.sex === 'other' && p.calcAs ? p.calcAs : p.sex, age: Math.min(100, Math.max(14, year - p.birthYear)) }
 }
 
-export type DriStatus = 'low' | 'close' | 'good' | 'high' | 'unknown'
+export type DriStatus = 'low' | 'close' | 'good' | 'high' | 'maybe' | 'unsure'
 
 /**
  * How an average compares: below 70 % is low, below 100 % close, then good; above the upper limit
- * (or above a ceiling like sodium) is high. Too little data to say is "unknown", never "low".
+ * (or above a ceiling like sodium) is high. A food without the nutrient counts as 0, so with any such
+ * food the average is a lower bound: reaching the reference or passing a limit is still certain, but
+ * short of the reference it is only "maybe" low, and under a ceiling like sodium it is "unsure".
  */
-export function driStatus(avg: number, ref: { value: number; ul: number | null; limit: boolean }, coverage: number): DriStatus {
-  if (coverage < 0.6) return 'unknown'
-  if (ref.limit) return avg > ref.value ? 'high' : 'good'
+export function driStatus(avg: number, ref: { value: number; ul: number | null; limit: boolean }, complete: boolean): DriStatus {
+  if (ref.limit) return avg > ref.value ? 'high' : complete ? 'good' : 'unsure'
   if (ref.ul !== null && avg > ref.ul) return 'high'
   const pct = avg / ref.value
-  return pct < 0.7 ? 'low' : pct < 1 ? 'close' : 'good'
+  if (pct >= 1) return 'good'
+  if (!complete) return 'maybe'
+  return pct < 0.7 ? 'low' : 'close'
 }
